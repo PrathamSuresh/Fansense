@@ -218,3 +218,37 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+# =================================
+# FanSense specific exclusions
+# =================================
+
+# ESP-IDF build files
+firmware/esp32/build/
+firmware/esp32/sdkconfig
+firmware/esp32/sdkconfig.old
+firmware/esp32/managed_components/
+
+# Raw and processed datasets
+data/raw/
+data/processed/
+data/external/
+
+# Model checkpoints
+*.pth
+*.pt
+*.ckpt
+*.onnx
+
+# Experiment outputs
+logs/
+results/
+outputs/
+
+# Local databases
+*.db
+*.sqlite
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
