@@ -252,3 +252,17 @@ outputs/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Raw datasets
+data/external_datasets/
+
+# Processed datasets
+data/processed/
+
+# Model checkpoints
+*.pth
+*.pt
+
+# Python cache
+__pycache__/
+*.pyc
