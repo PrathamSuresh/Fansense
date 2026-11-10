@@ -7,7 +7,7 @@
 - Pratham S
 - Pradhyumna KA
 - Kowshik M
-- Md. Vaseem Pallikal
+- Muhammed Vaseem Pallikal
 
 **Department of Computer Science and Engineering (Data Science)**  
 **BMS College of Engineering**
