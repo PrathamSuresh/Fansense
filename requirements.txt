@@ -2,6 +2,10 @@ numpy
 pandas
 scipy
 matplotlib
+seaborn
 scikit-learn
+torch
+tqdm
 jupyter
+ipykernel
 streamlit
