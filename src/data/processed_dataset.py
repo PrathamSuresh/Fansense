@@ -45,9 +45,16 @@ def create_dataloaders(data_dir, batch_size=32):
         data_dir / "y_val_encoded.npy"
     )
 
+    held_out_path = data_dir / "X_held_out_test.npy"
+    held_out_label_path = data_dir / "y_held_out_test_encoded.npy"
+    if not held_out_path.exists():
+        held_out_path = data_dir / "X_test.npy"
+    if not held_out_label_path.exists():
+        held_out_label_path = data_dir / "y_test_encoded.npy"
+
     test_dataset = WiFallDataset(
-        data_dir / "X_test.npy",
-        data_dir / "y_test_encoded.npy"
+        held_out_path,
+        held_out_label_path
     )
 
     train_loader = DataLoader(

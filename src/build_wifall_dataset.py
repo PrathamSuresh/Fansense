@@ -1,0 +1,231 @@
+import json
+from collections import Counter
+from pathlib import Path
+import sys
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+import numpy as np
+import pandas as pd
+
+from src.data.load_wifall import load_wifall
+from src.data.split_dataset import SPLIT_NAMES, split_recordings
+from src.preprocessing.normalize import apply_normalizer, fit_normalizer
+from src.preprocessing.pipeline import process_recordings, segment_split
+
+
+def build_dataset(
+    dataset_dir=None,
+    output_dir=None,
+    window_size=100,
+    stride=50,
+    val_fraction=0.15,
+    test_fraction=0.15,
+    random_seed=42,
+):
+    project_root = Path(__file__).resolve().parents[1]
+    if dataset_dir is None:
+        dataset_dir = project_root / "data" / "external_datasets" / "WiFall"
+    if output_dir is None:
+        output_dir = project_root / "data" / "processed" / "WiFall"
+
+    dataset_dir = Path(dataset_dir)
+    output_dir = Path(output_dir)
+    if not dataset_dir.exists():
+        raise FileNotFoundError(
+            f"Raw WiFall dataset not found: {dataset_dir}"
+        )
+
+    recordings = load_wifall(dataset_dir)
+    if not recordings:
+        raise ValueError("No WiFall recordings were loaded.")
+
+    processed, validation = process_recordings(recordings)
+    if not processed:
+        raise ValueError("No valid WiFall recordings remain after validation.")
+
+    splits, participant_split = split_recordings(
+        processed,
+        val_fraction=val_fraction,
+        test_fraction=test_fraction,
+        random_seed=random_seed,
+    )
+
+    train_packets = np.concatenate(
+        [recording["amplitude"] for recording in splits["train"]],
+        axis=0,
+    )
+    mean, std = fit_normalizer(train_packets)
+
+    normalized = {}
+    split_arrays = {}
+    split_metadata = {}
+    label_maps = {}
+
+    all_labels = sorted({
+        str(recording["activity"])
+        for recording in processed
+    })
+    label_map = {label: index for index, label in enumerate(all_labels)}
+
+    for split_name in SPLIT_NAMES:
+        normalized[split_name] = [
+            {
+                **recording,
+                "amplitude": apply_normalizer(
+                    recording["amplitude"], mean, std
+                ),
+            }
+            for recording in splits[split_name]
+        ]
+        X, raw_y, metadata = segment_split(
+            normalized[split_name],
+            window_size=window_size,
+            stride=stride,
+        )
+        y = np.asarray([label_map[label] for label in raw_y], dtype=np.int64)
+        split_arrays[split_name] = (X, y)
+        split_metadata[split_name] = metadata
+
+        if len(X) == 0:
+            raise ValueError(
+                f"Split '{split_name}' produced no windows."
+            )
+
+    # Participant and recording overlap assertions also cover saved metadata.
+    participant_sets = {
+        name: {
+            str(recording["participant_id"])
+            for recording in splits[name]
+        }
+        for name in SPLIT_NAMES
+    }
+    assert not participant_sets["train"] & participant_sets["val"]
+    assert not participant_sets["train"] & participant_sets["held_out_test"]
+    assert not participant_sets["val"] & participant_sets["held_out_test"]
+
+    recording_sets = {
+        name: {
+            (str(recording["participant_id"]), str(recording["recording_id"]))
+            for recording in splits[name]
+        }
+        for name in SPLIT_NAMES
+    }
+    assert not recording_sets["train"] & recording_sets["val"]
+    assert not recording_sets["train"] & recording_sets["held_out_test"]
+    assert not recording_sets["val"] & recording_sets["held_out_test"]
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    file_names = {
+        "train": ("X_train.npy", "y_train_encoded.npy"),
+        "val": ("X_val.npy", "y_val_encoded.npy"),
+        "held_out_test": (
+            "X_held_out_test.npy",
+            "y_held_out_test_encoded.npy",
+        ),
+    }
+    for split_name in SPLIT_NAMES:
+        X, y = split_arrays[split_name]
+        X_name, y_name = file_names[split_name]
+        np.save(output_dir / X_name, X)
+        np.save(output_dir / y_name, y)
+
+    np.savez(output_dir / "normalization_stats.npz", mean=mean, std=std)
+    with open(output_dir / "label_map.json", "w", encoding="utf-8") as handle:
+        json.dump(label_map, handle, indent=2)
+
+    recording_rows = []
+    participant_rows = []
+    class_rows = []
+
+    window_counts = {
+        split_name: Counter(
+            (
+                str(row["participant_id"]),
+                str(row["recording_id"]),
+            )
+            for row in split_metadata[split_name]
+        )
+        for split_name in SPLIT_NAMES
+    }
+
+    for split_name in SPLIT_NAMES:
+        for recording in splits[split_name]:
+            key = (
+                str(recording["participant_id"]),
+                str(recording["recording_id"]),
+            )
+            recording_rows.append({
+                "recording_id": recording["recording_id"],
+                "participant_id": recording["participant_id"],
+                "label": recording["activity"],
+                "window_count": window_counts[split_name][key],
+                "split": split_name,
+            })
+
+        X, y = split_arrays[split_name]
+        counts = Counter(y.tolist())
+        for encoded_label, label in sorted(
+            (index, label) for label, index in label_map.items()
+        ):
+            class_rows.append({
+                "split": split_name,
+                "label": label,
+                "encoded_label": encoded_label,
+                "window_count": counts.get(encoded_label, 0),
+            })
+
+    for participant in sorted({
+        str(recording["participant_id"]) for recording in processed
+    }):
+        participant_recordings = [
+            recording for recording in processed
+            if str(recording["participant_id"]) == participant
+        ]
+        participant_rows.append({
+            "participant_id": participant,
+            "participant_split": participant_split[participant],
+            "recording_count": len(participant_recordings),
+            "labels": ",".join(sorted({
+                str(recording["activity"])
+                for recording in participant_recordings
+            })),
+        })
+
+    pd.DataFrame(recording_rows).to_csv(
+        output_dir / "recording_metadata.csv", index=False
+    )
+    pd.DataFrame(participant_rows).to_csv(
+        output_dir / "participant_metadata.csv", index=False
+    )
+    pd.DataFrame(class_rows).to_csv(
+        output_dir / "class_distribution.csv", index=False
+    )
+
+    print("Zero participant overlap: verified")
+    print("Zero recording overlap: verified")
+    for split_name in SPLIT_NAMES:
+        X, y = split_arrays[split_name]
+        print(
+            f"{split_name}: X={X.shape}, "
+            f"recordings={len(splits[split_name])}, "
+            f"windows={len(y)}"
+        )
+    print(f"Saved processed WiFall data to: {output_dir}")
+
+    return {
+        "output_dir": output_dir,
+        "splits": splits,
+        "arrays": split_arrays,
+        "mean": mean,
+        "std": std,
+        "label_map": label_map,
+        "validation": validation,
+    }
+
+
+if __name__ == "__main__":
+    build_dataset()

@@ -187,6 +187,36 @@ FanSense/
 
 *Large datasets and generated model artifacts are excluded from GitHub and maintained in the shared DataHub.*
 
+## Phase 1: Leak-Free WiFall Baseline
+
+Run the single end-to-end preprocessing entry point:
+
+```bash
+python src/build_wifall_dataset.py
+```
+
+The pipeline assigns complete participants and complete raw recordings to
+exactly one split: `train`, `val`, or `held_out_test`. It asserts that there is
+no participant or recording overlap between every pair of splits before saving
+processed arrays.
+
+Normalization mean/std parameters are fitted only from `train` data. The
+`val` and `held_out_test` arrays are transformed using those train-fitted
+parameters.
+
+Generated outputs under `data/processed/WiFall/` include:
+
+- `X_train.npy`, `X_val.npy`, `X_held_out_test.npy`
+- `y_train_encoded.npy`, `y_val_encoded.npy`, `y_held_out_test_encoded.npy`
+- `normalization_stats.npz`
+- `label_map.json`
+- `recording_metadata.csv`
+- `participant_metadata.csv`
+- `class_distribution.csv`
+
+Synthetic tensors belong only in [tests/test_smoke_shapes.py](tests/test_smoke_shapes.py)
+and must not be presented as real model results.
+
 ---
 
 ## Development Environment
