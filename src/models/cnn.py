@@ -20,13 +20,19 @@ class WiFiCNN(nn.Module):
         channels: tuple = (64, 128, 256),
         kernel_sizes: tuple = (5, 3, 3),
         hidden_dim: int = 128,
+        input_norm: bool = False,     # per-window normalisation (helps on unseen people)
+        use_diff: bool = False,       # add frame-to-frame differences (motion) as extra channels
+        augment: bool = False,        # random scale / noise / time shift, training only
         **kwargs,
     ):
         super().__init__()
+        self.input_norm = input_norm
+        self.use_diff = use_diff
+        self.augment = augment
         assert len(channels) == len(kernel_sizes), "one kernel size per conv block"
 
         layers = []
-        in_ch = in_channels
+        in_ch = in_channels * 2 if use_diff else in_channels
         for i, (out_ch, k) in enumerate(zip(channels, kernel_sizes)):
             layers += [
                 # bias=False: BatchNorm right after has its own bias, so a conv bias is redundant
@@ -71,7 +77,24 @@ class WiFiCNN(nn.Module):
         nn.init.xavier_uniform_(final.weight)
         nn.init.zeros_(final.bias)
 
+    def _augment(self, x: torch.Tensor) -> torch.Tensor:
+        # x: (batch, time, subcarriers). Only called in training mode.
+        b, t, c = x.shape
+        scale = 1.0 + 0.1 * torch.randn(b, 1, c, device=x.device)   # per-subcarrier gain change
+        x = x * scale + 0.05 * torch.randn_like(x)                   # small additive noise
+        shift = int(torch.randint(-10, 11, (1,)).item())             # time shift up to +/-10 steps
+        return torch.roll(x, shifts=shift, dims=1)
+
     def forward(self, x: torch.Tensor) -> torch.Tensor:
+        if self.augment and self.training:
+            x = self._augment(x)
+        if self.use_diff:
+            # motion channels: change between consecutive time steps (static offsets cancel out)
+            dx = torch.diff(x, dim=1, prepend=x[:, :1, :])
+            x = torch.cat([x, dx], dim=2)
+        if self.input_norm:
+            # normalise each window per subcarrier over time: removes person/position offsets
+            x = (x - x.mean(dim=1, keepdim=True)) / (x.std(dim=1, keepdim=True) + 1e-5)
         # (batch, time_steps, features) -> (batch, features, time_steps) for Conv1d
         x = x.permute(0, 2, 1)
         x = self.features(x)
