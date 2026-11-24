@@ -3,37 +3,88 @@ import torch.nn as nn
 
 
 class WiFiCNN(nn.Module):
-    """1D CNN for extracting spatial-temporal features across Wi-Fi CSI subcarriers."""
+    """1D CNN for extracting temporal features across Wi-Fi CSI subcarriers.
 
-    def __init__(self, in_channels: int = 52, num_classes: int = 5, dropout: float = 0.3):
+    Input : (batch, time_steps=100, subcarriers=52)  as the DataLoader yields it
+    Output: (batch, num_classes) raw logits          (CrossEntropyLoss applies softmax)
+
+    The 52 subcarriers are treated as input channels and convolved along time.
+    Architecture only: no training loop, no paths, no Colab/Drive code.
+    """
+
+    def __init__(
+        self,
+        in_channels: int = 52,
+        num_classes: int = 5,
+        dropout: float = 0.3,
+        channels: tuple = (64, 128, 256),
+        kernel_sizes: tuple = (5, 3, 3),
+        hidden_dim: int = 128,
+        **kwargs,
+    ):
         super().__init__()
-        self.features = nn.Sequential(
-            nn.Conv1d(in_channels, 64, kernel_size=5, padding=2),
-            nn.BatchNorm1d(64),
-            nn.ReLU(),
-            nn.MaxPool1d(kernel_size=2),
+        assert len(channels) == len(kernel_sizes), "one kernel size per conv block"
 
-            nn.Conv1d(64, 128, kernel_size=3, padding=1),
-            nn.BatchNorm1d(128),
-            nn.ReLU(),
-            nn.MaxPool1d(kernel_size=2),
+        layers = []
+        in_ch = in_channels
+        for i, (out_ch, k) in enumerate(zip(channels, kernel_sizes)):
+            layers += [
+                # bias=False: BatchNorm right after has its own bias, so a conv bias is redundant
+                nn.Conv1d(in_ch, out_ch, kernel_size=k, padding=k // 2, bias=False),
+                nn.BatchNorm1d(out_ch),
+                nn.ReLU(inplace=True),
+            ]
+            if i < len(channels) - 1:          # pool after every block except the last
+                layers.append(nn.MaxPool1d(kernel_size=2))
+            in_ch = out_ch
+        layers.append(nn.AdaptiveAvgPool1d(1))
+        self.features = nn.Sequential(*layers)
 
-            nn.Conv1d(128, 256, kernel_size=3, padding=1),
-            nn.BatchNorm1d(256),
-            nn.ReLU(),
-            nn.AdaptiveAvgPool1d(1)
-        )
         self.classifier = nn.Sequential(
             nn.Flatten(),
             nn.Dropout(dropout),
-            nn.Linear(256, 128),
-            nn.ReLU(),
+            nn.Linear(in_ch, hidden_dim),
+            nn.ReLU(inplace=True),
             nn.Dropout(dropout),
-            nn.Linear(128, num_classes)
+            nn.Linear(hidden_dim, num_classes),
         )
 
+        self._init_weights()
+
+    def _init_weights(self):
+        for m in self.modules():
+            if isinstance(m, nn.Conv1d):
+                # He/Kaiming init: keeps activation variance stable through ReLU layers
+                nn.init.kaiming_normal_(m.weight, mode="fan_out", nonlinearity="relu")
+                if m.bias is not None:
+                    nn.init.zeros_(m.bias)
+            elif isinstance(m, nn.BatchNorm1d):
+                nn.init.ones_(m.weight)
+                nn.init.zeros_(m.bias)
+            elif isinstance(m, nn.Linear):
+                # Linear -> ReLU gets Kaiming; the final layer is re-initialised below
+                nn.init.kaiming_uniform_(m.weight, nonlinearity="relu")
+                nn.init.zeros_(m.bias)
+
+        # Final layer: Xavier with zero bias, so no class is favoured at the start
+        final = self.classifier[-1]
+        nn.init.xavier_uniform_(final.weight)
+        nn.init.zeros_(final.bias)
+
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        # Expects input shape: (batch, time_steps, features) -> permute to (batch, features, time_steps)
+        # (batch, time_steps, features) -> (batch, features, time_steps) for Conv1d
         x = x.permute(0, 2, 1)
         x = self.features(x)
         return self.classifier(x)
+
+
+# Alias so code following the team handbook (CNNModel) also works
+CNNModel = WiFiCNN
+
+
+if __name__ == "__main__":
+    # Shape check:  python -m src.models.cnn
+    model = WiFiCNN()
+    out = model(torch.randn(32, 100, 52))
+    print("output:", tuple(out.shape))                      # (32, 5)
+    print("params:", sum(p.numel() for p in model.parameters()))

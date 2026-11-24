@@ -1,8 +1,12 @@
-
 import torch
 import pandas as pd
 
 from pathlib import Path
+from sklearn.metrics import f1_score, recall_score
+
+
+CLASS_LABELS = [0, 1, 2, 3, 4]   # 0 Fall, 1 Jump, 2 Sit, 3 Stand, 4 Walk
+FALL_LABEL = 0
 
 
 def train_model(
@@ -14,14 +18,27 @@ def train_model(
     checkpoint_path,
     history_path,
     epochs=50,
-    patience=7
+    patience=7,
+    class_weights=None
 ):
+    """
+    Shared training loop for all FanSense models.
+
+    Args:
+        class_weights: optional tensor of shape (num_classes,) on `device`,
+                       passed to CrossEntropyLoss to handle class imbalance.
+
+    Returns:
+        (model with best weights loaded, history list of dicts)
+    """
 
     # Move model to GPU or CPU
     model = model.to(device)
 
-    # Loss function
-    criterion = torch.nn.CrossEntropyLoss()
+    # Loss function (weighted if class_weights is given)
+    if class_weights is not None:
+        class_weights = class_weights.to(device)
+    criterion = torch.nn.CrossEntropyLoss(weight=class_weights)
 
     # Early stopping variables
     best_val_loss = float("inf")
@@ -34,15 +51,8 @@ def train_model(
     checkpoint_path = Path(checkpoint_path)
     history_path = Path(history_path)
 
-    checkpoint_path.parent.mkdir(
-        parents=True,
-        exist_ok=True
-    )
-
-    history_path.parent.mkdir(
-        parents=True,
-        exist_ok=True
-    )
+    checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
+    history_path.parent.mkdir(parents=True, exist_ok=True)
 
     # ==============================
     # TRAINING LOOP
@@ -56,7 +66,6 @@ def train_model(
         correct_train = 0
         total_train = 0
 
-        # Training batches
         for X, y in train_loader:
 
             X = X.to(device)
@@ -80,7 +89,6 @@ def train_model(
 
             total_train += y.size(0)
 
-        # Check for empty training loader
         if total_train == 0:
             raise ValueError("Training loader is empty.")
 
@@ -96,6 +104,9 @@ def train_model(
         total_val_loss = 0
         correct_val = 0
         total_val = 0
+
+        val_preds = []
+        val_targets = []
 
         with torch.no_grad():
 
@@ -116,12 +127,30 @@ def train_model(
 
                 total_val += y.size(0)
 
-        # Check for empty validation loader
+                val_preds.extend(predictions.cpu().numpy())
+                val_targets.extend(y.cpu().numpy())
+
         if total_val == 0:
             raise ValueError("Validation loader is empty.")
 
         val_loss = total_val_loss / total_val
         val_accuracy = correct_val / total_val
+
+        val_macro_f1 = f1_score(
+            val_targets,
+            val_preds,
+            labels=CLASS_LABELS,
+            average="macro",
+            zero_division=0
+        )
+
+        val_fall_recall = recall_score(
+            val_targets,
+            val_preds,
+            labels=[FALL_LABEL],
+            average="macro",
+            zero_division=0
+        )
 
         # ==============================
         # RECORD TRAINING HISTORY
@@ -132,7 +161,9 @@ def train_model(
             "train_loss": train_loss,
             "train_accuracy": train_accuracy,
             "val_loss": val_loss,
-            "val_accuracy": val_accuracy
+            "val_accuracy": val_accuracy,
+            "val_macro_f1": val_macro_f1,
+            "val_fall_recall": val_fall_recall
         })
 
         print(
@@ -140,17 +171,16 @@ def train_model(
             f"Train Loss: {train_loss:.4f} "
             f"Train Acc: {train_accuracy:.4f} "
             f"Val Loss: {val_loss:.4f} "
-            f"Val Acc: {val_accuracy:.4f}"
+            f"Val Acc: {val_accuracy:.4f} "
+            f"Val F1: {val_macro_f1:.4f} "
+            f"Fall Rec: {val_fall_recall:.4f}"
         )
 
         # Save history after every epoch
-        pd.DataFrame(history).to_csv(
-            history_path,
-            index=False
-        )
+        pd.DataFrame(history).to_csv(history_path, index=False)
 
         # ==============================
-        # SAVE BEST MODEL
+        # SAVE BEST MODEL (by val loss)
         # ==============================
 
         if val_loss < best_val_loss:
@@ -159,10 +189,7 @@ def train_model(
 
             epochs_without_improvement = 0
 
-            torch.save(
-                model.state_dict(),
-                checkpoint_path
-            )
+            torch.save(model.state_dict(), checkpoint_path)
 
             print("Best model checkpoint saved!")
 
@@ -176,9 +203,7 @@ def train_model(
 
         if epochs_without_improvement >= patience:
 
-            print(
-                f"\nEarly stopping triggered at epoch {epoch + 1}"
-            )
+            print(f"\nEarly stopping triggered at epoch {epoch + 1}")
 
             break
 
