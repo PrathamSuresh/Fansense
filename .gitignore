@@ -228,20 +228,19 @@ firmware/esp32/sdkconfig
 firmware/esp32/sdkconfig.old
 firmware/esp32/managed_components/
 
-# Raw and processed datasets
+# Raw and processed datasets (too big for git; they live on Drive)
 data/raw/
 data/processed/
 data/external/
+data/external_datasets/
 
-# Model checkpoints
-*.pth
-*.pt
+# Model checkpoints: .pth files in checkpoints/ ARE committed (small, < 1 MB each)
+# Other large model formats stay out
 *.ckpt
 *.onnx
 
-# Experiment outputs
+# Experiment outputs: results/ IS committed (metrics, histories, confusion matrices)
 logs/
-results/
 outputs/
 
 # Local databases
@@ -252,16 +251,6 @@ outputs/
 .DS_Store
 Thumbs.db
 desktop.ini
-
-# Raw datasets
-data/external_datasets/
-
-# Processed datasets
-data/processed/
-
-# Model checkpoints
-*.pth
-*.pt
 
 # Python cache
 __pycache__/
