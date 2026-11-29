@@ -132,26 +132,36 @@ FanSense/
 │   ├── processed/
 │   └── raw/
 │
+├── checkpoints/                  ← trained models, checkpoints/<MODEL>/best_model_<run>.pth
+│
 ├── docs/
+│   ├── PIPELINE_GUIDE.md             ← start here: how everything connects
+│   ├── BUILD_WIFALL_DATASET_GUIDE.md ← how the dataset build works (incl. --id2-mode)
+│   ├── EXPERIMENT_LOG.md             ← every run, per model, with results and conclusions
+│   ├── TEAM_HANDBOOK.md
+│   ├── LLM_CONTEXT.md                ← paste into ChatGPT/Claude for help
+│   └── progress_cnn_cnnlstm.md       ← 5-class history (superseded)
 │
 ├── hardware/
 │
 ├── notebooks/
 │   ├── 01_dataset_exploration.ipynb
-│   ├── 02_data_preprocessing.ipynb
+│   ├── 02_data_processing.ipynb
 │   ├── 03_model_training.ipynb
 │   ├── 04_model_evaluation.ipynb
 │   ├── 05_fan_interference.ipynb
 │   ├── 06_cross_room_testing.ipynb
-│   ├── 07_cnn_training.ipynb
-│   ├── 08_lstm_training.ipynb
-│   └── 09_cnn_lstm_training.ipynb
+│   ├── 07_cnn_evaluate.ipynb         ← CNN
+│   ├── 08_lstm_evaluate.ipynb        ← LSTM
+│   └── 09_cnn_lstm.evaluate.ipynb    ← CNN-LSTM
 │
-├── results/
+├── results/                      ← results/<MODEL>/<run>/: metrics, predictions, history
 │
 ├── src/
+│   ├── build_wifall_dataset.py   ← builds data/processed/WiFall from the raw data
 │   ├── data/
 │   │   ├── load_wifall.py
+│   │   ├── split_dataset.py
 │   │   └── processed_dataset.py
 │   │
 │   ├── evaluation/
@@ -167,7 +177,8 @@ FanSense/
 │   │   ├── decode_csi.py
 │   │   ├── clean_csi.py
 │   │   ├── normalize.py
-│   │   └── segment.py
+│   │   ├── segment.py
+│   │   └── pipeline.py
 │   │
 │   └── training/
 │       └── train_model.py
@@ -179,7 +190,7 @@ FanSense/
 └── README.md
 ```
 
-*Large datasets and generated model artifacts are excluded from GitHub and maintained in the shared DataHub.*
+*Datasets (`data/`) are not in GitHub; the raw WiFall data is on the shared DataHub and everyone builds the processed data locally. Trained checkpoints (each under 1 MB) and results **are** committed.*
 
 ## Phase 1: Leak-Free WiFall Baseline
 
@@ -210,6 +221,12 @@ Generated outputs under `data/processed/WiFall/` include:
 - `participant_metadata.csv`
 - `class_distribution.csv`
 
+Participant ID2 recorded 640 of the 928 recordings. `--id2-mode cap` or
+`--id2-mode drop` limit ID2 in training only and save to their own folders
+(`WiFall_id2cap`, `WiFall_id2drop`). We tested `cap` and it did not help, so the
+default (`all`) is what everyone uses. Full details:
+[docs/BUILD_WIFALL_DATASET_GUIDE.md](docs/BUILD_WIFALL_DATASET_GUIDE.md).
+
 Synthetic tensors belong only in [tests/test_smoke_shapes.py](tests/test_smoke_shapes.py)
 and must not be presented as real model results.
 
@@ -217,19 +234,17 @@ and must not be presented as real model results.
 
 ## Development Environment
 
-FanSense uses Google Colab for collaborative deep-learning experimentation.
-
-Each team member uses an independent Colab runtime to develop and train their assigned architecture.
+Each team member trains their assigned model locally (VS Code + a `.venv`) or in Google Colab.
 
 ### Getting Started
 
-1. Clone the FanSense GitHub repository.
-2. Mount the shared Google Drive DataHub.
-3. Install the project dependencies using `requirements.txt`.
-4. Access the shared preprocessed WiFall dataset.
-5. Work on the assigned model architecture and training notebook.
-6. Save model checkpoints and experiment results to the corresponding DataHub folders.
-7. Push source-code changes to GitHub using individual development branches.
+1. Clone the FanSense GitHub repository and install the dependencies: `pip install -r requirements.txt`.
+2. Copy the raw WiFall folders `ID0`–`ID9` from the shared DataHub (`02_External_Datasets/WiFall`) into `data/external_datasets/WiFall/`.
+3. Build the dataset: `python src/build_wifall_dataset.py` (check it prints 2866 / 230 / 231 windows).
+4. Open your model's notebook (`07` CNN, `08` LSTM, `09` CNN-LSTM) and run it. Each run saves to `checkpoints/<MODEL>/` and `results/<MODEL>/<run>/`.
+5. Add the run to `docs/EXPERIMENT_LOG.md`, then commit your notebook, checkpoint, results and log entry, and push.
+
+See [docs/PIPELINE_GUIDE.md](docs/PIPELINE_GUIDE.md) for the full walkthrough.
 
 The shared training, evaluation and benchmarking modules ensure that all architectures follow a common experimental pipeline.
 
@@ -258,22 +273,26 @@ Completed:
 - PyTorch Dataset and DataLoader implementation.
 - Unified deep-learning training engine.
 - Model evaluation engine.
-- Model benchmarking engine.
+- Model benchmarking engine (its result paths need updating for per-run folders).
 - Shared GitHub repository and Google Drive DataHub setup.
+- 5-class baselines for CNN, LSTM and CNN-LSTM.
+- CNN-LSTM binary fall detector: fall recall 0.92, fall precision 0.73, false alarm rate 0.38 on 2 unseen people.
+- Participant ID2 experiment (capping its dominance did not help; all data kept).
 
 In progress:
 
-- Retraining CNN, LSTM and CNN-LSTM as binary fall detectors.
-- Handling participant ID2 (640 of 928 recordings, and its falls were recorded on a different day from its other activities).
-- Baseline model comparison.
+- CNN and LSTM binary fall detectors.
+- Three-model comparison.
+- Reducing false alarms from sitting down (e.g. longer windows).
 - Leave-one-person-out evaluation.
+
+Results for every run are in [docs/EXPERIMENT_LOG.md](docs/EXPERIMENT_LOG.md).
 
 Planned:
 
 - Ceiling-fan interference experiments.
 - Evaluation under different fan speeds.
 - Cross-room generalisation.
-- Unseen-participant evaluation.
 - ESP32-based CSI data collection.
 - Testing on our own hardware.
 - Monitoring dashboard development.
@@ -284,6 +303,6 @@ Planned:
 
 GitHub is used to manage source code and collaborative development.
 
-Team members work on separate development branches and submit pull requests for integration into the main branch.
+All work is committed to the `main` branch. Always `git pull origin main` before starting, add files by name (never `git add .`), and push when a run is done.
 
-Large datasets, model checkpoints and experiment results are stored in the shared Google Drive DataHub rather than committed to GitHub.
+Raw and processed datasets stay out of GitHub (`data/raw/`, `data/processed/` and `data/external_datasets/` are in `.gitignore`); the raw WiFall data lives on the shared Google Drive DataHub. Trained checkpoints and experiment results are committed.

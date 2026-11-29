@@ -93,7 +93,7 @@ Checkpoints are in `checkpoints/<MODEL>/`. Histories and test outputs (metrics, 
 - The CNN-LSTM spreads its predictions across the classes better than the CNN, because the LSTM sees how a movement unfolds over the whole window.
 - **Fall recall drops a lot from validation to test** in both models (CNN 0.90 → 0.55, CNN-LSTM 0.76 → 0.44). Test fall precision stays high (0.77–0.84), so the models miss falls rather than raise false alarms. With 2 people per split, these numbers swing heavily.
 - Fall is the easiest class. Sit and Stand are the hardest (small, slow movements that look alike in CSI).
-- *(Added 29 Nov)* Accuracy was below the "always predict Fall" baseline (≈0.50), but macro-F1 was well above it (≈0.13), so the models did learn something. Participant ID2 has 640 of the 928 recordings (≈80% of training), and its falls were recorded on a different day from its other activities. Both likely hurt generalisation to new people.
+- *(Added 29 Nov)* Accuracy was below the "always predict Fall" baseline (≈0.50), but macro-F1 was well above it (≈0.13), so the models did learn something. Participant ID2 has 640 of the 928 recordings (≈80% of training), and its falls were recorded on a different day from its other activities. Both were suspected of hurting generalisation; capping ID2 was later tested and didn't help (see `docs/EXPERIMENT_LOG.md`, CL4).
 
 ## 7. Next steps (as of 24 Nov; see `PIPELINE_GUIDE.md` for the current plan)
 1. **LSTM (teammate):**

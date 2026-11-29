@@ -15,10 +15,10 @@ FanSense does contactless **fall detection** using **Wi-Fi Channel State Informa
 - Classes are about 50/50 in every split.
 - Priority metrics: **fall recall, fall precision / fall F1 and false alarm rate**, not accuracy. Missing a fall is the worst error, but a model that always says "fall" (≈50% accuracy, 100% recall) is useless.
 - Small dataset, so overfitting is the main risk. Prefer compact models, dropout, weight decay, BatchNorm.
-- Known data issue: participant ID2 has 640 of 928 recordings (≈80% of training), and its falls were recorded on a different day from its other activities, so a model can learn the recording session instead of the fall. Results so far are provisional.
+- Known data issue: participant ID2 has 640 of 928 recordings (≈80% of training), and its falls were recorded on a different day from its other activities, so a model could learn the recording session instead of the fall. Capping ID2 was tested and didn't help, so all data is used. Biggest current problem: false alarms from **sitting down**, which looks similar to a fall in this data.
 
 ## Stack and environment
-Python, **PyTorch**, NumPy, Pandas, scikit-learn, Matplotlib. Training runs in **Google Colab** (T4 GPU) or locally in VS Code. Code lives in a private GitHub repo `PrathamSuresh/Fansense`; raw data lives in a shared Google Drive folder ("Fansense data hub"). Each teammate works on their own git branch and opens a PR into `main`.
+Python, **PyTorch**, NumPy, Pandas, scikit-learn, Matplotlib. Training runs in **Google Colab** (T4 GPU) or locally in VS Code. Code lives in a private GitHub repo `PrathamSuresh/Fansense`; raw data lives in a shared Google Drive folder ("Fansense data hub"). Everyone commits directly to `main`, editing only their own model file and notebook. Every run is recorded in `docs/EXPERIMENT_LOG.md`.
 
 ## Repository (already built by the team lead. Do not redesign it)
 ```
@@ -37,7 +37,7 @@ Fansense/
 │       ├── cnn.py                    # WiFiCNN   (CNN)
 │       ├── lstm.py                   # LSTM
 │       └── cnn_lstm.py               # CNNLSTM   (CNN-LSTM)
-├── notebooks/                        # 01–06 lead's demos · 07 CNN · 08 LSTM · 09 CNN-LSTM
+├── notebooks/                        # 01–06 lead's demos · 07_cnn_evaluate · 08_lstm_evaluate · 09_cnn_lstm.evaluate
 ├── checkpoints/<MODEL>/              # best_model_<run>.pth
 ├── results/<MODEL>/<run>/            # training history + test outputs
 └── requirements.txt
@@ -73,6 +73,7 @@ class MyModel(nn.Module):
         ...                 # any permute/reshape happens INSIDE forward
         return logits       # (batch, 2), no softmax. Column 1 = fall.
 ```
+- The existing LSTM (`WiFiLSTM`) names its first argument `input_size` instead of `in_channels`.
 - Keep 2 outputs + CrossEntropyLoss. Don't switch to 1 output + BCE; the shared code expects 2 columns.
 - Hyperparameters are `__init__` arguments, not hard-coded.
 - The model file contains only the architecture: no training loop, no paths, no Colab/Drive code.

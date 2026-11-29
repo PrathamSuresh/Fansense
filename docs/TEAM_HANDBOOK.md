@@ -1,7 +1,7 @@
 # FanSense — Team Handbook (Model Development Phase)
 
 > **Read this first if you're training CNN, LSTM or CNN-LSTM.**
-> Everything except your model is already built. Your job: write one model file, train it in one notebook, save results, push to your branch.
+> Everything except your model is already built. Your job: write one model file, train it in one notebook, save results, log the run, push to `main`.
 >
 > **29 Nov 2026: FanSense is now binary fall detection (fall vs not-fall).** Every model outputs 2 classes. Old 5-class checkpoints can't be reused. `PIPELINE_GUIDE.md` section 0 lists the exact notebook changes.
 
@@ -78,12 +78,14 @@ Because everyone uses the **same data, same splits, same training loop and same 
 
 ## 3. Who does what
 
-| Person | Model | You edit ONLY these | Git branch | Folder name |
-|--------|-------|----------------------|------------|-------------|
-| Pratham | Pipeline, infra, benchmarking | everything shared | `main` | — |
-| ________ | **CNN** | `src/models/cnn.py`, `notebooks/07_cnn_evaluate.ipynb` | `cnn-development` | `CNN` |
-| ________ | **LSTM** | `src/models/lstm.py`, `notebooks/08_lstm_evaluate.ipynb` | `lstm-development` | `LSTM` |
-| ________ | **CNN-LSTM** | `src/models/cnn_lstm.py`, `notebooks/09_cnn_lstm.evaluate.ipynb` | `cnn-lstm-development` | `CNN_LSTM` |
+| Person | Model | You edit ONLY these | Folder name |
+|--------|-------|----------------------|-------------|
+| Pratham | Pipeline, infra, benchmarking | everything shared | — |
+| ________ | **CNN** | `src/models/cnn.py`, `notebooks/07_cnn_evaluate.ipynb` | `CNN` |
+| ________ | **LSTM** | `src/models/lstm.py`, `notebooks/08_lstm_evaluate.ipynb` | `LSTM` |
+| ________ | **CNN-LSTM** | `src/models/cnn_lstm.py`, `notebooks/09_cnn_lstm.evaluate.ipynb` | `CNN_LSTM` |
+
+Everyone works directly on the **`main`** branch (no separate branches). That's why the "only edit your own files" rule matters.
 
 ### 🚫 Do NOT modify (shared infrastructure)
 
@@ -97,7 +99,7 @@ src/evaluation/benchmark.py
 notebooks/01_ … 06_ …
 ```
 
-If something in there is broken or you need a feature (e.g. a learning-rate scheduler), **message Pratham**. Don't patch it in your branch, or the three models stop being comparable.
+If something in there is broken or you need a feature (e.g. a learning-rate scheduler), **message Pratham**. Don't patch it yourself, or the three models stop being comparable.
 
 ---
 
@@ -152,9 +154,9 @@ Rules:
 
 ---
 
-## 6. Colab setup (one time per person)
+## 6. Colab setup (optional, one time per person)
 
-You never need Python or VS Code locally. Everything can run in Colab.
+Most of the team runs locally in **VS Code with a `.venv`** (see the README's Getting Started: clone, `pip install -r requirements.txt`, build the data, open your notebook). These models train in a few minutes on a laptop CPU. Use the Colab setup below only if you'd rather not run things locally.
 
 ### Before you start
 - Get added to the GitHub repo `PrathamSuresh/Fansense` (it's private) as a collaborator.
@@ -183,9 +185,6 @@ token = userdata.get('GITHUB_TOKEN')
 !git config user.name  "Your Name"
 !git config user.email "your-github-email@example.com"
 !git config core.fileMode false
-
-!git checkout -b cnn-development        # or lstm-development / cnn-lstm-development
-!git push -u origin cnn-development
 ```
 
 Then build the dataset once inside the clone: copy `Fansense data hub → 02_External_Datasets → WiFall` (folders ID0–ID9) to `data/external_datasets/WiFall/` and run `!python src/build_wifall_dataset.py`. Check it prints 2866 / 230 / 231 windows with `fall=` and `not_fall=` counts.
@@ -198,7 +197,7 @@ Now, in Google Drive, go to `MyDrive/FanSense_dev/Fansense/notebooks/` and open 
 
 ## 7. What goes in your training notebook
 
-The full, tested template is in **`PIPELINE_GUIDE.md` section 8**. Short version, replacing `CNN` / `cnn` with your model:
+The notebooks `07`, `08` and `09` on `main` are already set up; normally you just run yours. The full, tested template is in **`PIPELINE_GUIDE.md` section 8** (it works locally). The short version below is the **Colab** variant, replacing `CNN` / `cnn` with your model:
 
 ### Cell 1: Paths, imports, seed
 ```python
@@ -255,7 +254,7 @@ print("params:", sum(p.numel() for p in model.parameters()))
 ```python
 from src.training.train_model import train_model
 
-RUN_NAME = "run1_binary"                       # new name for every run
+RUN_NAME = "binary_run1"                       # new name for every run
 optimizer = torch.optim.Adam(model.parameters(), lr=1e-3, weight_decay=1e-4)
 
 model, history = train_model(
@@ -270,7 +269,7 @@ model, history = train_model(
 ```python
 from src.evaluation.evaluate_model import evaluate_model
 
-BEST_RUN = "run1_binary"
+BEST_RUN = "binary_run1"
 results = evaluate_model(model, test_loader, device,
                          checkpoint_path=CKPT_DIR / f"best_model_{BEST_RUN}.pth",
                          output_dir=RES_DIR / BEST_RUN)
@@ -297,26 +296,25 @@ Keep a table of every run you tried, so we can write the report later:
 
 ---
 
-## 9. Daily git workflow (from Colab)
+## 9. Daily git workflow (everyone on `main`)
 
-```python
-%cd /content/drive/MyDrive/FanSense_dev/Fansense
-
-!git pull origin main                       # get Pratham's latest shared code first
-!git status                                 # should show only YOUR files
-
-!git add src/models/cnn.py notebooks/07_cnn_evaluate.ipynb checkpoints/CNN results/CNN
-!git commit -m "CNN: 3 conv blocks, dropout 0.3, val fall F1 0.xx"
-!git push
+In a terminal in the `FanSense` folder (in Colab, put `!` in front of each command):
 ```
+git pull origin main                       # always first: get everyone's latest work
+git status                                 # check what changed
+git add src/models/cnn.py notebooks/07_cnn_evaluate.ipynb checkpoints/CNN results/CNN docs/EXPERIMENT_LOG.md
+git commit -m "CNN binary_run1: fall recall 0.xx, fall precision 0.xx"
+git push origin main
+```
+If `git push` is **rejected**, someone pushed before you: run `git pull origin main`, then `git push origin main` again.
 
-When your model is done → open a **Pull Request** on GitHub from your branch into `main`. Pratham reviews and merges.
+After every run, add an entry to **`docs/EXPERIMENT_LOG.md`** (template at the bottom of that file) and commit it with your results.
 
 Tips:
 - **Only `git add` your own files.** Never `git add .`: it can pick up cache files or other people's notebooks.
 - Small checkpoints (`checkpoints/<MODEL>/*.pth`, under 1 MB) and `results/` **are** committed. Never commit `data/`.
 - Before committing a notebook, do *Edit → Clear all outputs* if it's huge (big outputs make GitHub diffs unreadable).
-- If `git pull` gives a conflict on a file you don't own, run `!git checkout origin/main -- <that file>` and tell Pratham.
+- If `git pull` gives a conflict on a file you don't own, run `git checkout origin/main -- <that file>` and tell Pratham.
 - Colab doesn't auto-sync. Nothing reaches GitHub until you `push`, and you don't get updates until you `pull`.
 
 ---
@@ -347,11 +345,11 @@ Paste the contents of **`LLM_CONTEXT.md`** at the start of the chat. It tells th
 
 ## 12. What comes after this phase
 
-1. Decide how to handle participant ID2 (keep / cap / drop), then all three models retrain on binary.
-2. Leave-one-person-out evaluation (train on 9 people, test on 1, ×10) → Pratham runs `benchmark.py` → pick the best architecture.
+1. All three models retrain on binary (CNN-LSTM done; CNN and LSTM in progress). The ID2 question is settled: keep all data (`docs/EXPERIMENT_LOG.md`, CL4).
+2. Reduce false alarms from sitting down (e.g. longer windows), then leave-one-person-out evaluation (train on 9 people, test on 1, ×10) → pick the best architecture.
 3. Ceiling-fan experiments (`05_fan_interference.ipynb`): fan off vs low / medium / high.
 4. Cross-room / unseen-participant tests (`06_cross_room_testing.ipynb`).
 5. Collect our own CSI with the two ESP32 boards, then fine-tune and test on it.
 6. Streamlit dashboard with live fall alerts.
 
-Your model choices now directly decide what we deploy in steps 3–6, so keep your experiment log.
+Your model choices now directly decide what we deploy in steps 3–6, so log every run in `docs/EXPERIMENT_LOG.md`.

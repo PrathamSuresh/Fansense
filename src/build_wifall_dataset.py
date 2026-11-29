@@ -22,6 +22,42 @@ FALL_ACTIVITY = "fall"
 BINARY_LABEL_MAP = {"not_fall": 0, "fall": 1}
 
 
+# Participant ID2 has 640 of the 928 WiFall recordings (everyone else has 32).
+# id2_mode controls how much of ID2 goes into TRAINING (val/test never change):
+#   "all"  - keep every ID2 recording (default, original behaviour)
+#   "cap"  - keep a random 32: 16 fall + 4 of each other activity, like everyone else
+#   "drop" - remove ID2 from training entirely
+ID2_MODES = ("all", "cap", "drop")
+ID2_PARTICIPANT = "ID2"
+ID2_CAP_PER_ACTIVITY = {"fall": 16, "jump": 4, "sit": 4, "stand": 4, "walk": 4}
+
+
+def limit_id2(train_recordings, id2_mode, random_seed=42):
+    """Apply id2_mode to the training recordings only."""
+    if id2_mode not in ID2_MODES:
+        raise ValueError(f"id2_mode must be one of {ID2_MODES}, got {id2_mode!r}")
+    if id2_mode == "all":
+        return train_recordings
+
+    others = [r for r in train_recordings
+              if str(r["participant_id"]) != ID2_PARTICIPANT]
+    if id2_mode == "drop":
+        return others
+
+    id2 = [r for r in train_recordings
+           if str(r["participant_id"]) == ID2_PARTICIPANT]
+    rng = np.random.default_rng(random_seed)
+    kept = []
+    for activity, n_keep in ID2_CAP_PER_ACTIVITY.items():
+        pool = sorted(
+            (r for r in id2 if str(r["activity"]).lower() == activity),
+            key=lambda r: str(r["recording_id"]),
+        )
+        picks = rng.choice(len(pool), size=min(n_keep, len(pool)), replace=False)
+        kept.extend(pool[i] for i in sorted(picks))
+    return others + kept
+
+
 def to_binary_label(activity):
     """Map an original WiFall activity name to 'fall' or 'not_fall'."""
     return "fall" if str(activity).lower() == FALL_ACTIVITY else "not_fall"
@@ -35,6 +71,7 @@ def build_dataset(
     val_fraction=0.15,
     test_fraction=0.15,
     random_seed=42,
+    id2_mode="all",
 ):
     project_root = Path(__file__).resolve().parents[1]
     if dataset_dir is None:
@@ -63,6 +100,9 @@ def build_dataset(
         test_fraction=test_fraction,
         random_seed=random_seed,
     )
+    # Only training changes; val and held_out_test keep the same people.
+    splits["train"] = limit_id2(splits["train"], id2_mode, random_seed)
+    print(f"id2_mode={id2_mode}: training recordings = {len(splits['train'])}")
 
     train_packets = np.concatenate(
         [recording["amplitude"] for recording in splits["train"]],
@@ -246,4 +286,17 @@ def build_dataset(
 
 
 if __name__ == "__main__":
-    build_dataset()
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Build the processed WiFall dataset.")
+    parser.add_argument(
+        "--id2-mode", choices=ID2_MODES, default="all",
+        help="How much of participant ID2 to keep in training (default: all).",
+    )
+    args = parser.parse_args()
+
+    # Non-default modes go to their own folder so the shared data is never overwritten.
+    out = None
+    if args.id2_mode != "all":
+        out = PROJECT_ROOT / "data" / "processed" / f"WiFall_id2{args.id2_mode}"
+    build_dataset(output_dir=out, id2_mode=args.id2_mode)

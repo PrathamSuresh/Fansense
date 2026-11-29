@@ -22,9 +22,9 @@ This is the one document to read before you build, train or test a model in this
 | `labels=range(5)`, `target_names=["Fall","Jump","Sit","Stand","Walk"]` | `labels=[0, 1]`, `target_names=["Not fall", "Fall"]` |
 | fall is label `0` | **fall is label `1`** |
 
-4. Use a **new `RUN_NAME`** (e.g. `run4_binary`) so the old 5-class results aren't overwritten.
+4. Use a **new `RUN_NAME`** (the notebooks use `binary_run1`) so the old 5-class results aren't overwritten.
 
-The notebooks on `main` (`07_cnn_evaluate.ipynb`, `08_lstm_evaluate.ipynb`, `09_cnn_lstm.evaluate.ipynb`) are already updated. `08` reads the number of classes from `label_map.json`, so it needed no change. **LSTM:** `08` saves to `results/checkpoints/lstm_best.pth` and `results/lstm/`; rename those to `checkpoints/LSTM/best_model_<run>.pth` and `results/LSTM/<run>/` so the binary run doesn't overwrite the 5-class one and the folder names match the other two models.
+**All of this is already done in the notebooks on `main`** (`07_cnn_evaluate.ipynb`, `08_lstm_evaluate.ipynb`, `09_cnn_lstm.evaluate.ipynb`): 2 classes, `RUN_NAME = "binary_run1"` (and `BEST_RUN` in 07 and 09). `08` reads the number of classes from `label_map.json` and now saves to `checkpoints/LSTM/best_model_<run>.pth` and `results/LSTM/<run>/`, like the other two. So after steps 1–2, just run your notebook. The table is for anyone writing a new notebook.
 
 If you forget step 3, `minlength=5` makes three class counts zero and the class weights become infinite, so the loss goes to `inf`/`nan`.
 
@@ -36,7 +36,7 @@ If you forget step 3, `minlength=5` makes three class counts zero and the class 
 flowchart TD
     A["Raw WiFall CSI<br/>data/external_datasets/WiFall/ID0 … ID9"] -->|"python src/build_wifall_dataset.py"| B
     subgraph B["Preprocessing (src/preprocessing/ + src/data/load_wifall.py)"]
-        B1["load raw recordings"] --> B2["decode CSI → amplitudes"] --> B3["clean: bad packets, missing values"] --> B4["segment into fixed windows"] --> B5["normalise (stats from TRAIN only)"]
+        B1["load raw recordings"] --> B2["validate + decode CSI → amplitudes"] --> B3["split by PARTICIPANT 6/2/2"] --> B4["normalise (stats from TRAIN only)"] --> B5["cut into 100-packet windows"] --> B6["label: fall 1 / not fall 0"]
     end
     B --> C["Processed arrays<br/>data/processed/WiFall/*.npy<br/>split by PARTICIPANT 6/2/2<br/>labels: 0 not fall · 1 fall"]
     C -->|"create_dataloaders()"| D["train_loader · val_loader · test_loader<br/>x: (32, 100, 52) · y: (32,)"]
@@ -81,6 +81,8 @@ fansense/
 
 ## 2. Stage 1: raw data → processed dataset
 
+The full explanation of the build script (every step, every output file, the `--id2-mode` option, troubleshooting) is in **`docs/BUILD_WIFALL_DATASET_GUIDE.md`**. Short version below.
+
 **You run this once per machine.** You don't call the preprocessing functions yourself for training; the build script chains them.
 
 1. Get the raw data: on Drive, `Fansense data hub → 02_External_Datasets → WiFall`, folders **ID0 … ID9** (one per participant).
@@ -100,6 +102,7 @@ fansense/
 4. **Check the printout.** It must say:
    ```
    Found 10 participants.
+   id2_mode=all: training recordings = 800
    Zero participant overlap: verified
    Zero recording overlap: verified
    train: X=(2866, 100, 52), recordings=800, windows=2866, fall=1437, not_fall=1429
@@ -140,7 +143,7 @@ Falls are about **50% of windows** in every split, so the classes are balanced. 
 
 Use `window_metadata_<split>.csv` to see **which activities cause false alarms** (e.g. "most false falls are jumps").
 
-> ⚠️ **Known data issue: participant ID2.** ID2 has 640 of the 928 recordings (everyone else has 32), so it's about 80% of the training data. Its falls were also recorded on 13 Nov and its jump/sit/walk on 12 Nov, so a model can learn "this day's room = fall" instead of the movement. We're testing whether to keep, cap or drop ID2. Until that's decided, treat results as provisional.
+> **Participant ID2.** ID2 has 640 of the 928 recordings (everyone else has 32), so it's about 80% of the training data, and its falls were recorded on a different day from most of its other activities. The build script has `--id2-mode all | cap | drop` to limit ID2 in training. We tested `cap` on the CNN-LSTM (29 Nov): it **didn't help** (see `docs/EXPERIMENT_LOG.md`, CL4), so everyone uses the default, `all`. Details: `docs/BUILD_WIFALL_DATASET_GUIDE.md`.
 
 > ⚠️ **Old data warning.** An older export splits by *recording* instead of person (2334 / 493 / 500 windows, files named `X_test.npy`) and has 5-class labels. **Never use it.** If your counts aren't 2866 / 230 / 231 with a `fall=` count printed, rebuild.
 
@@ -194,7 +197,7 @@ Rules:
 | File | Class (aliases) | Idea | Options |
 |---|---|---|---|
 | `cnn.py` | `WiFiCNN` (`CNNModel`) | Conv1d blocks over time → global avg pool → MLP | `channels`, `kernel_sizes`, `hidden_dim`, `dropout`, `input_norm`, `use_diff`, `augment` |
-| `lstm.py` | see file | LSTM over time | (owned by the LSTM teammate) |
+| `lstm.py` | `WiFiLSTM` | two per-window normalisations concatenated (104 features) → Linear(64) → 2-layer bidirectional LSTM (hidden 96) → attention + mean + max pooling → MLP. Has its own built-in training-only augmentation | `input_size` (not `in_channels`), `hidden_size`, `num_layers`, `num_classes`, `dropout` |
 | `cnn_lstm.py` | `CNNLSTM` (`CNNLSTMModel`, `WiFiCNNLSTM`) | 2 Conv1d blocks (100 → 25 steps) → bidirectional LSTM → mean over time → linear | `conv_channels`, `kernel_sizes`, `lstm_hidden`, `lstm_layers`, `bidirectional`, `dropout`, `use_diff`, `augment` |
 
 All three now default to `num_classes=2`.
@@ -268,7 +271,7 @@ evaluate_model(model, test_loader, device, checkpoint_path, output_dir)
 ---
 
 ## 7. Stage 6: benchmark
-`src/evaluation/benchmark.py` compares all models side by side: accuracy, precision, recall, macro-F1 and fall recall (fall precision, fall F1 and false alarm rate are in each model's `metrics.csv`). It reads from `results/<MODEL>/`, so keep to those folder names (`CNN`, `LSTM`, `CNN_LSTM`).
+`src/evaluation/benchmark.py` is meant to compare all models side by side (accuracy, precision, recall, macro-F1, fall recall). **It doesn't work with the current folder layout yet:** it looks for `results/<MODEL>/metrics.csv`, but every run now saves to `results/<MODEL>/<run>/metrics.csv`. Until it's fixed, compare runs using the summary table in `docs/EXPERIMENT_LOG.md`. Keep the model folder names `CNN`, `LSTM`, `CNN_LSTM`.
 
 ---
 
@@ -322,7 +325,7 @@ print("out:", model(x.to(device)).shape, "params:", sum(p.numel() for p in model
 
 **Cell 3: train**
 ```python
-RUN_NAME = "run1_binary"                                 # new name for every run
+RUN_NAME = "binary_run1"                                 # new name for every run
 optimizer = torch.optim.Adam(model.parameters(), lr=1e-3, weight_decay=1e-4)
 model, history = train_model(model, train_loader, val_loader, optimizer, device,
                              checkpoint_path=CKPT_DIR / f"best_model_{RUN_NAME}.pth",
@@ -363,7 +366,7 @@ print(meta.groupby("activity")["pred"].mean().rename("share predicted Fall"))
 **Cell 6: final test, run ONCE (not with Run All)**
 ```python
 from src.evaluation.evaluate_model import evaluate_model
-BEST_RUN = "run1_binary"                                 # your chosen run
+BEST_RUN = "binary_run1"                                 # your chosen run
 # `model` must be built with that run's settings (re-run Cell 2 with them if needed)
 metrics = evaluate_model(model, test_loader, device,
                          checkpoint_path=CKPT_DIR / f"best_model_{BEST_RUN}.pth",
@@ -406,7 +409,7 @@ New data must go through **exactly the same preprocessing** as training, or the 
 | Tune on **validation only**; test set **once** at the end | otherwise test numbers are meaningless |
 | Judge on **fall recall + fall precision (or fall F1)** and report the false alarm rate | missing a fall is the worst error, but a model that always says "fall" is useless too |
 | New `RUN_NAME` per experiment, and log each run in a markdown table in your notebook | nothing gets overwritten, and the report writes itself |
-| Don't edit shared code (`src/data`, `src/preprocessing`, `train_model`, `evaluate_model`, `benchmark`) in your branch; ask Pratham | keeps all models comparable |
+| Don't edit shared code (`src/data`, `src/preprocessing`, `train_model`, `evaluate_model`, `benchmark`) without asking Pratham | keeps all models comparable |
 | **Git:** commit model files, notebooks, `checkpoints/`, `results/`, `docs/`. **Never** commit `data/` (raw IDs, `.npy`). Never `git add .`; add files by name and check `git status` first | data is ~150 MB+ and lives on Drive |
 | Always `git pull origin main` before you start | shared code changes |
 
@@ -435,8 +438,10 @@ New data must go through **exactly the same preprocessing** as training, or the 
 ---
 
 ## 12. Current results and status
-- **29 Nov 2026:** switched to binary fall detection. No binary results yet; all models need retraining.
-- The 5-class test results on unseen people (CNN macro-F1 0.34, CNN-LSTM 0.38, LSTM 0.24 with fall recall 0.82) are in `CNN_PROGRESS_2026-11-24.md` for reference. They can't be compared directly with binary numbers.
-- **Open question:** what to do with ID2 (keep / cap to 32 recordings / drop). Planned: an `id2_mode` option in the build script, compared with one quick CNN run each.
+Every run, per model, with settings, numbers and conclusions, is in **`docs/EXPERIMENT_LOG.md`**. In short (29 Nov 2026):
+- **CNN-LSTM binary (`binary_run1`):** fall recall 0.92 · fall precision 0.73 · fall F1 0.81 · false alarm rate 0.38 on the 2 test people. Most false alarms come from **sitting down** (67% of sit windows flagged as fall).
+- **CNN and LSTM binary:** pending.
+- **ID2 cap experiment:** didn't help, so all data is kept.
+- The 5-class results (CNN macro-F1 0.34, CNN-LSTM 0.38, LSTM 0.24) are kept for the report in the log and in `docs/progress_cnn_cnnlstm.md`.
 
 **Known limitation:** validation and test are 2 people each, so metrics are noisy (5-class fall recall swung from 0.76–0.90 on validation down to 0.44–0.55 on test). The planned next step is **leave-one-person-out** evaluation: train on 9 people, test on 1, repeat 10 times, and report mean ± std.
