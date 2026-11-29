@@ -14,7 +14,7 @@ class WiFiLSTM(nn.Module):
         input_size: int = 52,
         hidden_size: int = 96,
         num_layers: int = 2,
-        num_classes: int = 5,
+        num_classes: int = 2,             # binary: 0 not fall, 1 fall
         dropout: float = 0.35,
     ):
         super().__init__()

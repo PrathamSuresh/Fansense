@@ -20,7 +20,7 @@ class CNNLSTM(nn.Module):
     def __init__(
         self,
         in_channels: int = 52,
-        num_classes: int = 5,
+        num_classes: int = 2,             # binary: 0 not fall, 1 fall
         dropout: float = 0.3,
         conv_channels: tuple = (64, 128),
         kernel_sizes: tuple = (5, 3),

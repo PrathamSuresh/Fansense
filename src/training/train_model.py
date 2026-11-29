@@ -2,11 +2,11 @@ import torch
 import pandas as pd
 
 from pathlib import Path
-from sklearn.metrics import f1_score, recall_score
+from sklearn.metrics import f1_score, precision_score, recall_score
 
 
-CLASS_LABELS = [0, 1, 2, 3, 4]   # 0 Fall, 1 Jump, 2 Sit, 3 Stand, 4 Walk
-FALL_LABEL = 0
+CLASS_LABELS = [0, 1]   # 0 Not fall, 1 Fall (binary task)
+FALL_LABEL = 1
 
 
 def train_model(
@@ -152,6 +152,14 @@ def train_model(
             zero_division=0
         )
 
+        val_fall_precision = precision_score(
+            val_targets,
+            val_preds,
+            labels=[FALL_LABEL],
+            average="macro",
+            zero_division=0
+        )
+
         # ==============================
         # RECORD TRAINING HISTORY
         # ==============================
@@ -163,7 +171,8 @@ def train_model(
             "val_loss": val_loss,
             "val_accuracy": val_accuracy,
             "val_macro_f1": val_macro_f1,
-            "val_fall_recall": val_fall_recall
+            "val_fall_recall": val_fall_recall,
+            "val_fall_precision": val_fall_precision
         })
 
         print(
@@ -173,7 +182,8 @@ def train_model(
             f"Val Loss: {val_loss:.4f} "
             f"Val Acc: {val_accuracy:.4f} "
             f"Val F1: {val_macro_f1:.4f} "
-            f"Fall Rec: {val_fall_recall:.4f}"
+            f"Fall Rec: {val_fall_recall:.4f} "
+            f"Fall Prec: {val_fall_precision:.4f}"
         )
 
         # Save history after every epoch

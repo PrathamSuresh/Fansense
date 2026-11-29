@@ -13,7 +13,7 @@ import numpy as np
 class SyntheticTensorShapeSmokeTest(unittest.TestCase):
     def test_synthetic_window_shape_contract(self):
         X = np.random.randn(8, 100, 52).astype(np.float32)
-        y = np.random.randint(0, 5, (8,))
+        y = np.random.randint(0, 2, (8,))
 
         self.assertEqual(X.shape, (8, 100, 52))
         self.assertEqual(y.shape, (8,))

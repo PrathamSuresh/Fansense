@@ -15,7 +15,7 @@ class WiFiCNN(nn.Module):
     def __init__(
         self,
         in_channels: int = 52,
-        num_classes: int = 5,
+        num_classes: int = 2,             # binary: 0 not fall, 1 fall
         dropout: float = 0.3,
         channels: tuple = (64, 128, 256),
         kernel_sizes: tuple = (5, 3, 3),
@@ -109,5 +109,5 @@ if __name__ == "__main__":
     # Shape check:  python -m src.models.cnn
     model = WiFiCNN()
     out = model(torch.randn(32, 100, 52))
-    print("output:", tuple(out.shape))                      # (32, 5)
+    print("output:", tuple(out.shape))                      # (32, 2)
     print("params:", sum(p.numel() for p in model.parameters()))

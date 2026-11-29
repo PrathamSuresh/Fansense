@@ -16,6 +16,17 @@ from src.preprocessing.normalize import apply_normalizer, fit_normalizer
 from src.preprocessing.pipeline import process_recordings, segment_split
 
 
+# FanSense is a binary task: fall vs not-fall.
+# Fall is the positive class (1). Jump, sit, stand and walk all become not_fall (0).
+FALL_ACTIVITY = "fall"
+BINARY_LABEL_MAP = {"not_fall": 0, "fall": 1}
+
+
+def to_binary_label(activity):
+    """Map an original WiFall activity name to 'fall' or 'not_fall'."""
+    return "fall" if str(activity).lower() == FALL_ACTIVITY else "not_fall"
+
+
 def build_dataset(
     dataset_dir=None,
     output_dir=None,
@@ -64,11 +75,7 @@ def build_dataset(
     split_metadata = {}
     label_maps = {}
 
-    all_labels = sorted({
-        str(recording["activity"])
-        for recording in processed
-    })
-    label_map = {label: index for index, label in enumerate(all_labels)}
+    label_map = dict(BINARY_LABEL_MAP)
 
     for split_name in SPLIT_NAMES:
         normalized[split_name] = [
@@ -85,7 +92,10 @@ def build_dataset(
             window_size=window_size,
             stride=stride,
         )
-        y = np.asarray([label_map[label] for label in raw_y], dtype=np.int64)
+        y = np.asarray(
+            [label_map[to_binary_label(label)] for label in raw_y],
+            dtype=np.int64,
+        )
         split_arrays[split_name] = (X, y)
         split_metadata[split_name] = metadata
 
@@ -132,6 +142,12 @@ def build_dataset(
         X_name, y_name = file_names[split_name]
         np.save(output_dir / X_name, X)
         np.save(output_dir / y_name, y)
+        # One row per window, in the same order as X/y. Keeps the original
+        # activity and participant, for per-activity false-alarm analysis and
+        # leave-one-person-out evaluation.
+        pd.DataFrame(split_metadata[split_name]).to_csv(
+            output_dir / f"window_metadata_{split_name}.csv", index=False
+        )
 
     np.savez(output_dir / "normalization_stats.npz", mean=mean, std=std)
     with open(output_dir / "label_map.json", "w", encoding="utf-8") as handle:
@@ -161,7 +177,8 @@ def build_dataset(
             recording_rows.append({
                 "recording_id": recording["recording_id"],
                 "participant_id": recording["participant_id"],
-                "label": recording["activity"],
+                "activity": recording["activity"],
+                "label": to_binary_label(recording["activity"]),
                 "window_count": window_counts[split_name][key],
                 "split": split_name,
             })
@@ -212,7 +229,8 @@ def build_dataset(
         print(
             f"{split_name}: X={X.shape}, "
             f"recordings={len(splits[split_name])}, "
-            f"windows={len(y)}"
+            f"windows={len(y)}, "
+            f"fall={int((y == 1).sum())}, not_fall={int((y == 0).sum())}"
         )
     print(f"Saved processed WiFall data to: {output_dir}")
 

@@ -23,7 +23,7 @@ Our research also investigates the effect of environmental interference, particu
 ## Project Objectives
 
 - Develop a Wi-Fi CSI-based human activity recognition system.
-- Detect activities such as walking, sitting, standing, jumping and falling.
+- Detect falls (binary: fall vs not-fall) from Wi-Fi CSI, with everyday activities such as walking, sitting, standing and jumping treated as not-fall.
 - Investigate the effect of ceiling fans on CSI measurements.
 - Develop and compare machine-learning and deep-learning architectures.
 - Evaluate model generalisation across different environments.
@@ -58,8 +58,7 @@ The planned development pipeline consists of:
 2. CSI data acquisition using ESP32.
 3. Signal preprocessing, decoding and cleaning.
 4. CSI segmentation and feature normalisation.
-5. Human activity classification using machine-learning and deep-learning models.
-6. Fall detection.
+5. Fall detection (fall vs not-fall) using machine-learning and deep-learning models.
 7. Environmental robustness and cross-room experiments.
 8. Dashboard integration and monitoring.
 
@@ -67,7 +66,7 @@ The planned development pipeline consists of:
 
 ## Deep Learning Models
 
-We are developing and comparing three deep-learning architectures for Wi-Fi CSI-based human activity recognition.
+We are developing and comparing three deep-learning architectures for Wi-Fi CSI-based fall detection. Every model is a binary classifier: **0 = not fall, 1 = fall**.
 
 | Architecture | Description |
 |---|---|
@@ -81,15 +80,11 @@ All three architectures use the same preprocessed dataset, training/validation/t
 
 Models are evaluated using:
 
-- Accuracy
-- Precision
-- Recall
-- Macro F1-score
-- Per-class precision and recall
+- **Fall recall** (share of real falls caught; missing a fall is the worst error)
+- **Fall precision** and **false alarm rate** (share of not-fall windows wrongly flagged as a fall)
+- Fall F1 and macro F1-score
 - Confusion matrix
-- Fall detection recall
-
-Particular attention is given to fall detection performance and class imbalance.
+- Accuracy (reported, but not used to pick models: about half the windows are falls, so always predicting "fall" already scores about 50%)
 
 ---
 
@@ -97,15 +92,14 @@ Particular attention is given to fall detection performance and class imbalance.
 
 FanSense uses the WiFall dataset as its primary dataset for initial model development and benchmarking.
 
-The preprocessed dataset contains five activity classes:
+WiFall records five activities (fall, jump, sit, stand, walk). FanSense maps them to two classes:
 
-| Activity | Label |
-|---|---:|
-| Fall | 0 |
-| Jump | 1 |
-| Sit | 2 |
-| Stand | 3 |
-| Walk | 4 |
+| Class | Label | WiFall activities |
+|---|---:|---|
+| Not fall | 0 | jump, sit, stand, walk |
+| Fall | 1 | fall |
+
+The original activity of every window is kept in `window_metadata_<split>.csv`, so false alarms can still be broken down by activity.
 
 ### Shared Google Drive DataHub
 
@@ -198,7 +192,8 @@ python src/build_wifall_dataset.py
 The pipeline assigns complete participants and complete raw recordings to
 exactly one split: `train`, `val`, or `held_out_test`. It asserts that there is
 no participant or recording overlap between every pair of splits before saving
-processed arrays.
+processed arrays. The split is 6 / 2 / 2 participants, giving 2866 / 230 / 231
+windows (about 50% falls in each split).
 
 Normalization mean/std parameters are fitted only from `train` data. The
 `val` and `held_out_test` arrays are transformed using those train-fitted
@@ -209,7 +204,8 @@ Generated outputs under `data/processed/WiFall/` include:
 - `X_train.npy`, `X_val.npy`, `X_held_out_test.npy`
 - `y_train_encoded.npy`, `y_val_encoded.npy`, `y_held_out_test_encoded.npy`
 - `normalization_stats.npz`
-- `label_map.json`
+- `label_map.json` (`{"not_fall": 0, "fall": 1}`)
+- `window_metadata_train.csv`, `window_metadata_val.csv`, `window_metadata_held_out_test.csv` (participant, recording and original activity for each window, in the same order as `X`/`y`)
 - `recording_metadata.csv`
 - `participant_metadata.csv`
 - `class_distribution.csv`
@@ -256,7 +252,8 @@ Completed:
 - WiFall dataset exploration.
 - CSI decoding and data validation.
 - Data preprocessing and segmentation.
-- Recording-level training, validation and test splitting.
+- Participant-level training, validation and test splitting (6 / 2 / 2 people).
+- Switch from 5-class activity recognition to binary fall detection (29 Nov 2026).
 - Feature normalisation.
 - PyTorch Dataset and DataLoader implementation.
 - Unified deep-learning training engine.
@@ -266,10 +263,10 @@ Completed:
 
 In progress:
 
-- CNN architecture development and training.
-- LSTM architecture development and training.
-- CNN-LSTM architecture development and training.
+- Retraining CNN, LSTM and CNN-LSTM as binary fall detectors.
+- Handling participant ID2 (640 of 928 recordings, and its falls were recorded on a different day from its other activities).
 - Baseline model comparison.
+- Leave-one-person-out evaluation.
 
 Planned:
 

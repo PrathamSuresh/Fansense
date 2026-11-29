@@ -16,8 +16,10 @@ from sklearn.metrics import (
 )
 
 
-CLASS_NAMES = ["Fall", "Jump", "Sit", "Stand", "Walk"]
-CLASS_LABELS = [0, 1, 2, 3, 4]
+# Binary task: 0 = Not fall, 1 = Fall (positive class)
+CLASS_NAMES = ["Not fall", "Fall"]
+CLASS_LABELS = [0, 1]
+FALL_LABEL = 1
 
 
 def evaluate_model(
@@ -165,7 +167,23 @@ def evaluate_model(
     fall_recall = recall_score(
         all_targets,
         all_predictions,
-        labels=[0],
+        labels=[FALL_LABEL],
+        average="macro",
+        zero_division=0
+    )
+
+    fall_precision = precision_score(
+        all_targets,
+        all_predictions,
+        labels=[FALL_LABEL],
+        average="macro",
+        zero_division=0
+    )
+
+    fall_f1 = f1_score(
+        all_targets,
+        all_predictions,
+        labels=[FALL_LABEL],
         average="macro",
         zero_division=0
     )
@@ -179,6 +197,10 @@ def evaluate_model(
         all_predictions,
         labels=CLASS_LABELS
     )
+
+    # False alarm rate: share of real not-fall windows predicted as Fall
+    tn, fp = int(cm[0, 0]), int(cm[0, 1])
+    false_alarm_rate = fp / (fp + tn) if (fp + tn) > 0 else 0.0
 
     fig, ax = plt.subplots(figsize=(8, 6))
 
@@ -227,7 +249,10 @@ def evaluate_model(
         "precision_macro": float(precision),
         "recall_macro": float(recall),
         "macro_f1": float(macro_f1),
-        "fall_recall": float(fall_recall)
+        "fall_recall": float(fall_recall),
+        "fall_precision": float(fall_precision),
+        "fall_f1": float(fall_f1),
+        "false_alarm_rate": float(false_alarm_rate)
     }
 
     pd.DataFrame([metrics]).to_csv(
@@ -246,6 +271,9 @@ def evaluate_model(
     print(f"Macro Recall:   {recall:.4f}")
     print(f"Macro F1:       {macro_f1:.4f}")
     print(f"Fall Recall:    {fall_recall:.4f}")
+    print(f"Fall Precision: {fall_precision:.4f}")
+    print(f"Fall F1:        {fall_f1:.4f}")
+    print(f"False Alarm Rate (not-fall windows flagged as Fall): {false_alarm_rate:.4f}")
 
     print("\nClassification Report:")
     print(
