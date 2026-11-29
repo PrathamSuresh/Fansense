@@ -1,0 +1,12 @@
+# Never change line endings in these files: they are binary, and
+# converting them (e.g. LF -> CRLF on Windows) would corrupt them.
+*.pdf  binary
+*.png  binary
+*.jpg  binary
+*.pth  binary
+*.pt   binary
+*.npy  binary
+*.npz  binary
+*.docx binary
+*.pptx binary
+*.xlsx binary
