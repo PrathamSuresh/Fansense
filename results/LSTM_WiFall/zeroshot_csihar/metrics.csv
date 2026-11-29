@@ -1,0 +1,2 @@
+accuracy,precision_macro,recall_macro,macro_f1,fall_recall,fall_precision,fall_f1,false_alarm_rate
+0.7906746031746031,0.41771488469601675,0.4682726204465335,0.44155124653739614,0.0,0.0,0.0,0.06345475910693302
