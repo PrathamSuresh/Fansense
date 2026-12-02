@@ -6,7 +6,7 @@
 
 - Pratham S
 - Pradhyumna KA
-- Kowshik M
+- Kowshik Mukkara
 - Muhammed Vaseem Pallikal
 
 **Department of Computer Science and Engineering (Data Science)**  
