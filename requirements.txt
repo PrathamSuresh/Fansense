@@ -9,3 +9,6 @@ tqdm
 jupyter
 ipykernel
 streamlit
+transformers
+safetensors
+huggingface_hub

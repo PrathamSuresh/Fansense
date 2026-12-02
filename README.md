@@ -67,15 +67,17 @@ The planned development pipeline consists of:
 
 ## Deep Learning Models
 
-We are developing and comparing three deep-learning architectures for Wi-Fi CSI-based fall detection. Every model is a binary classifier: **0 = not fall, 1 = fall**.
+We are developing and comparing five deep-learning architectures for Wi-Fi CSI-based fall detection. Every model is a binary classifier: **0 = not fall, 1 = fall**.
 
 | Architecture | Description |
 |---|---|
 | CNN | Extracts spatial and local patterns from CSI sequences. |
 | LSTM | Learns temporal dependencies in CSI measurements. |
 | CNN-LSTM | Combines CNN-based feature extraction with LSTM-based temporal learning. |
+| ResNet-18 | Treats each window as a 1-channel image (time × subcarriers); deep residual CNN, as used by the WiFall authors [5]. Trained from scratch. |
+| CSI-BERT2 | Transformer encoder pretrained on Wi-Fi CSI by the WiFall authors [4], fine-tuned here with a new fall / not-fall head. |
 
-All three architectures use the same preprocessed dataset, training/validation/test splits and evaluation protocol.
+All architectures use the same preprocessed dataset, training/validation/test splits and evaluation protocol.
 
 ### Evaluation Metrics
 
@@ -173,7 +175,11 @@ FanSense/
 │   ├── 18_cnn_lstm_multisource_pretrain.ipynb
 │   ├── 19_cnn_multisource_transfer_learning.ipynb
 │   ├── 20_lstm_multisource_transfer_learning.ipynb
-│   └── 21_cnn_lstm_multisource_transfer_learning.ipynb
+│   ├── 21_cnn_lstm_multisource_transfer_learning.ipynb
+│   │
+│   │   # Models from the WiFall authors' work
+│   ├── 22_resnet18.ipynb                              ← ResNet-18 (from scratch)
+│   └── 23_csi_bert2_finetune.ipynb                    ← CSI-BERT2 (pretrained, fine-tuned)
 │
 ├── results/                      ← results/<MODEL>/<run>/: metrics, predictions, history
 │
@@ -194,7 +200,9 @@ FanSense/
 │   ├── models/
 │   │   ├── cnn.py
 │   │   ├── lstm.py
-│   │   └── cnn_lstm.py
+│   │   ├── cnn_lstm.py
+│   │   ├── resnet.py         ← ResNet-18 (our implementation)
+│   │   └── csi_bert2.py      ← CSI-BERT2 wrapper (Apache 2.0, adapted from the authors' code)
 │   │
 │   ├── preprocessing/
 │   │   ├── decode_csi.py
@@ -308,6 +316,8 @@ It misses the fewest falls, which is what we rank models by.
 | CNN | tl_multisource_to_wifall_run1 | 0.818 | 0.717 | 0.764 | 0.355 | 0.736 |
 | CNN | tl_espfi_to_wifall_run2 | **0.917** | 0.634 | 0.750 | 0.582 | 0.680 |
 | CNN | tl_espfi_to_wifall_run1 | 0.884 | 0.626 | 0.733 | 0.582 | 0.662 |
+| ResNet-18 | binary_run1 | *pending* | | | | |
+| CSI-BERT2 (pretrained) | binary_run1 | *pending* | | | | |
 
 What this shows so far:
 
@@ -330,7 +340,7 @@ Each team member trains their assigned model locally (VS Code + a `.venv`) or in
 1. Clone the FanSense GitHub repository and install the dependencies: `pip install -r requirements.txt`.
 2. Copy the raw WiFall folders `ID0`–`ID9` from the shared DataHub (`02_External_Datasets/WiFall`) into `data/external_datasets/WiFall/`.
 3. Build the dataset: `python src/build_wifall_dataset.py` (check it prints 2866 / 230 / 231 windows).
-4. Open your model's notebook (`07` CNN, `08` LSTM, `09` CNN-LSTM) and run it. Each run saves to `checkpoints/<MODEL>/` and `results/<MODEL>/<run>/`.
+4. Open your model's notebook (`07` CNN, `08` LSTM, `09` CNN-LSTM, `22` ResNet-18, `23` CSI-BERT2) and run it. Each run saves to `checkpoints/<MODEL>/` and `results/<MODEL>/<run>/`.
    **Before every new run, give `RUN_NAME` a name that has not been used yet** (e.g. `binary_run2`, then `binary_run3`). Reusing a name overwrites that run's results and checkpoint. Notebooks `07`–`09` are set to `binary_run2` so that the `binary_run1` results stay safe.
 5. Add the run to `docs/EXPERIMENT_LOG.md`, then commit your notebook, checkpoint, results and log entry, and push.
 
@@ -378,6 +388,7 @@ In progress:
 - Three-model comparison write-up.
 - Reducing false alarms from sitting down (e.g. longer windows, multi-source pretraining).
 - Leave-one-person-out evaluation.
+- ResNet-18 and CSI-BERT2 on WiFall (notebooks 22 and 23). CSI-BERT2 was pretrained on WiFall among other data, so its encoder may have seen our test people; this must be stated when comparing it.
 
 Results for every run are in [docs/EXPERIMENT_LOG.md](docs/EXPERIMENT_LOG.md).
 
