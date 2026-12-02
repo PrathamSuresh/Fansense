@@ -392,6 +392,43 @@ Planned:
 
 ---
 
+## References and Acknowledgements
+
+FanSense builds on the following public datasets and models. If you use this repository, please cite them too.
+
+### Datasets
+
+1. **WiFall** (main dataset): Z. Zhao, Z. Cai, T. Chen, X. Li, H. Li, Q. Chen and G. Zhu,
+   "KNN-MMD: Cross Domain Wireless Sensing via Local Distribution Alignment,"
+   *IEEE Transactions on Mobile Computing*, 2025. DOI: [10.1109/TMC.2025.3644902](https://doi.org/10.1109/TMC.2025.3644902),
+   arXiv: [2412.04783](https://arxiv.org/abs/2412.04783).
+   Code and data: [github.com/RS2002/KNN-MMD](https://github.com/RS2002/KNN-MMD),
+   [huggingface.co/datasets/RS2002/WiFall](https://huggingface.co/datasets/RS2002/WiFall).
+2. **ESP-Fi HAR** (pretraining, CC BY 4.0): Z. Wen, Y. Ruan, X. Wang, J. Zhou, H. Gao and T. Li,
+   "ESP-Fi HAR: A low-power WiFi CSI dataset for Ad-Hoc IoT human activity recognition,"
+   *Ad Hoc Networks*, vol. 186, p. 104192, 2026.
+   Data: [github.com/AutoSmartGroup/ESP-Fi-HAR](https://github.com/AutoSmartGroup/ESP-Fi-HAR).
+3. **CSI-HAR** (pretraining): P. Fard Moshiri, R. Shahbazian, M. Nabati and S. A. Ghorashi,
+   "A CSI-Based Human Activity Recognition Using Deep Learning,"
+   *Sensors*, vol. 21, no. 21, p. 7225, 2021. DOI: [10.3390/s21217225](https://doi.org/10.3390/s21217225).
+
+### Models
+
+4. **CSI-BERT2** (pretrained model, Apache License 2.0): Z. Zhao, F. Meng, Z. Lyu, H. Li, X. Li and G. Zhu,
+   "CSI-BERT2: A BERT-inspired Framework for Efficient CSI Prediction and Classification in
+   Wireless Communication and Sensing," *IEEE Transactions on Mobile Computing*, 2025.
+   DOI: [10.1109/TMC.2025.3640420](https://doi.org/10.1109/TMC.2025.3640420).
+   Model: [huggingface.co/RS2002/CSI-BERT2](https://huggingface.co/RS2002/CSI-BERT2),
+   code: [github.com/RS2002/CSI-BERT2](https://github.com/RS2002/CSI-BERT2).
+5. **ResNet**: K. He, X. Zhang, S. Ren and J. Sun, "Deep Residual Learning for Image Recognition,"
+   *Proc. IEEE Conference on Computer Vision and Pattern Recognition (CVPR)*, 2016, pp. 770–778.
+   Our ResNet-18 baseline follows the backbone used by the WiFall authors in KNN-MMD [1];
+   it is our own implementation, not a copy of their code.
+
+We thank the authors of these works for making their data and models public.
+
+---
+
 ## Version Control and Collaboration
 
 GitHub is used to manage source code and collaborative development.
