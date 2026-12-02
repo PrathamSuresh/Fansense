@@ -59,6 +59,7 @@ The planned development pipeline consists of:
 3. Signal preprocessing, decoding and cleaning.
 4. CSI segmentation and feature normalisation.
 5. Fall detection (fall vs not-fall) using machine-learning and deep-learning models.
+6. Transfer learning: pretraining on other Wi-Fi CSI datasets, then fine-tuning on WiFall.
 7. Environmental robustness and cross-room experiments.
 8. Dashboard integration and monitoring.
 
@@ -140,6 +141,7 @@ FanSense/
 │   ├── EXPERIMENT_LOG.md             ← every run, per model, with results and conclusions
 │   ├── TEAM_HANDBOOK.md
 │   ├── LLM_CONTEXT.md                ← paste into ChatGPT/Claude for help
+│   ├── FanSense_Literature_Survey_and_Research_Gap_Analysis.pdf
 │   └── progress_cnn_cnnlstm.md       ← 5-class history (superseded)
 │
 ├── hardware/
@@ -151,14 +153,35 @@ FanSense/
 │   ├── 04_model_evaluation.ipynb
 │   ├── 05_fan_interference.ipynb
 │   ├── 06_cross_room_testing.ipynb
-│   ├── 07_cnn_evaluate.ipynb         ← CNN
-│   ├── 08_lstm_evaluate.ipynb        ← LSTM
-│   └── 09_cnn_lstm.evaluate.ipynb    ← CNN-LSTM
+│   │
+│   │   # WiFall baselines (train from scratch on WiFall)
+│   ├── 07_cnn_evaluate.ipynb                          ← CNN
+│   ├── 08_lstm_evaluate.ipynb                         ← LSTM
+│   ├── 09_cnn_lstm.evaluate.ipynb                     ← CNN-LSTM
+│   │
+│   │   # Route A: pretrain on ESP-Fi HAR, then fine-tune on WiFall
+│   ├── 10_cnn_espfi_pretrain.ipynb
+│   ├── 11_lstm_espfi_pretrain.ipynb
+│   ├── 12_cnn_lstm_espfi_pretrain.ipynb
+│   ├── 13_cnn_transfer_learning.ipynb
+│   ├── 14_lstm_transfer_learning.ipynb
+│   ├── 15_cnn_lstm_transfer_learning.ipynb
+│   │
+│   │   # Route B: pretrain on ESP-Fi HAR + CSI-HAR combined, then fine-tune on WiFall
+│   ├── 16_cnn_multisource_pretrain.ipynb
+│   ├── 17_lstm_multisource_pretrain.ipynb
+│   ├── 18_cnn_lstm_multisource_pretrain.ipynb
+│   ├── 19_cnn_multisource_transfer_learning.ipynb
+│   ├── 20_lstm_multisource_transfer_learning.ipynb
+│   └── 21_cnn_lstm_multisource_transfer_learning.ipynb
 │
 ├── results/                      ← results/<MODEL>/<run>/: metrics, predictions, history
 │
 ├── src/
-│   ├── build_wifall_dataset.py   ← builds data/processed/WiFall from the raw data
+│   ├── build_wifall_dataset.py       ← builds data/processed/WiFall from the raw data
+│   ├── build_espfi_dataset.py        ← builds data/processed/ESP_Fi_HAR
+│   ├── build_csihar_dataset.py       ← builds data/processed/CSI_HAR
+│   ├── build_multisource_pretrain.py ← merges both into data/processed/Pretrain_MultiSource
 │   ├── data/
 │   │   ├── load_wifall.py
 │   │   ├── split_dataset.py
@@ -232,6 +255,72 @@ and must not be presented as real model results.
 
 ---
 
+## Phase 2: Transfer Learning
+
+WiFall is small (2866 training windows), so we also pretrain each model on other
+public Wi-Fi CSI datasets and then fine-tune it on WiFall. Every dataset is mapped
+to the same binary labels (fall = 1, everything else = 0) and split by participant.
+
+| Dataset | Hardware | Build script | Output folder |
+|---|---|---|---|
+| ESP-Fi HAR | ESP32 | `python src/build_espfi_dataset.py` | `data/processed/ESP_Fi_HAR` |
+| CSI-HAR (Moshiri et al.) | Raspberry Pi 4 (Nexmon) | `python src/build_csihar_dataset.py` | `data/processed/CSI_HAR` |
+| Multi-source (both above) | ESP32 + Raspberry Pi | `python src/build_multisource_pretrain.py` (run the two above first) | `data/processed/Pretrain_MultiSource` |
+
+`build_espfi_dataset.py` reads raw data from `data/external_datasets/ESP_Fi_HAR/`
+(or `--dataset-dir`). `build_csihar_dataset.py` currently reads from
+`~/Desktop/CSI-HAR-Dataset-main/Dataset`, so change `RAW_DIR` at the top of the
+script if your copy is somewhere else.
+
+Run order for each route (pretrain first, because the transfer notebook loads the
+pretrained checkpoint):
+
+| Route | Pretrain notebooks | Checkpoint created | Fine-tune notebooks |
+|---|---|---|---|
+| A: ESP-Fi only | `10` CNN, `11` LSTM, `12` CNN-LSTM | `best_model_espfi_pretrain_run1.pth` | `13` CNN, `14` LSTM, `15` CNN-LSTM |
+| B: Multi-source | `16` CNN, `17` LSTM, `18` CNN-LSTM | `best_model_multisource_pretrain_run1.pth` | `19` CNN, `20` LSTM, `21` CNN-LSTM |
+
+Pretraining scores are measured on the pretraining dataset's own test set, so they
+are not comparable with the WiFall results below.
+
+The `results/*_WiFall/zeroshot_csihar/` and `results/*_TL/zeroshot_csihar/` folders hold
+zero-shot tests on CSI-HAR (models used without any training on it). The code that
+produced them is not in the repository yet.
+
+---
+
+## Results (WiFall held-out test, 2 unseen people, 231 windows)
+
+**Best model so far: CNN-LSTM `binary_run1`** (notebook `09`): fall recall **0.917**,
+fall precision 0.725, fall F1 **0.810**, accuracy 0.775, false alarm rate 0.382.
+It misses the fewest falls, which is what we rank models by.
+
+| Model | Run | Fall recall | Fall precision | Fall F1 | False alarm rate | Accuracy |
+|---|---|---:|---:|---:|---:|---:|
+| **CNN-LSTM** | **binary_run1 (baseline)** | **0.917** | 0.725 | **0.810** | 0.382 | **0.775** |
+| CNN-LSTM | tl_multisource_to_wifall_run1 | 0.843 | **0.750** | 0.794 | **0.309** | 0.771 |
+| CNN-LSTM | tl_espfi_to_wifall_run1 | 0.868 | 0.719 | 0.787 | 0.373 | 0.753 |
+| CNN-LSTM | binary_id2cap | 0.727 | 0.727 | 0.727 | 0.300 | 0.714 |
+| LSTM | tl_multisource_to_wifall_run1 | 0.868 | 0.745 | 0.802 | 0.327 | **0.775** |
+| LSTM | binary_run1 (baseline) | 0.876 | 0.731 | 0.797 | 0.355 | 0.766 |
+| LSTM | tl_espfi_to_wifall_run1 | 0.785 | 0.725 | 0.754 | 0.327 | 0.732 |
+| CNN | binary_run1 (baseline) | 0.893 | 0.711 | 0.791 | 0.400 | 0.753 |
+| CNN | tl_multisource_to_wifall_run1 | 0.818 | 0.717 | 0.764 | 0.355 | 0.736 |
+| CNN | tl_espfi_to_wifall_run2 | **0.917** | 0.634 | 0.750 | 0.582 | 0.680 |
+| CNN | tl_espfi_to_wifall_run1 | 0.884 | 0.626 | 0.733 | 0.582 | 0.662 |
+
+What this shows so far:
+
+- The CNN-LSTM trained only on WiFall is still the best fall detector.
+- Multi-source pretraining (route B) gives the lowest false alarm rates (0.31–0.33)
+  for a small loss in fall recall, so it is the most promising route for cutting false alarms.
+- ESP-Fi-only pretraining (route A) did not beat the baselines, and made the CNN much worse
+  (false alarm rate 0.58).
+
+Full details for every run are in [docs/EXPERIMENT_LOG.md](docs/EXPERIMENT_LOG.md).
+
+---
+
 ## Development Environment
 
 Each team member trains their assigned model locally (VS Code + a `.venv`) or in Google Colab.
@@ -242,6 +331,7 @@ Each team member trains their assigned model locally (VS Code + a `.venv`) or in
 2. Copy the raw WiFall folders `ID0`–`ID9` from the shared DataHub (`02_External_Datasets/WiFall`) into `data/external_datasets/WiFall/`.
 3. Build the dataset: `python src/build_wifall_dataset.py` (check it prints 2866 / 230 / 231 windows).
 4. Open your model's notebook (`07` CNN, `08` LSTM, `09` CNN-LSTM) and run it. Each run saves to `checkpoints/<MODEL>/` and `results/<MODEL>/<run>/`.
+   **Before every new run, give `RUN_NAME` a name that has not been used yet** (e.g. `binary_run2`, then `binary_run3`). Reusing a name overwrites that run's results and checkpoint. Notebooks `07`–`09` are set to `binary_run2` so that the `binary_run1` results stay safe.
 5. Add the run to `docs/EXPERIMENT_LOG.md`, then commit your notebook, checkpoint, results and log entry, and push.
 
 See [docs/PIPELINE_GUIDE.md](docs/PIPELINE_GUIDE.md) for the full walkthrough.
@@ -278,12 +368,15 @@ Completed:
 - 5-class baselines for CNN, LSTM and CNN-LSTM.
 - CNN-LSTM binary fall detector: fall recall 0.92, fall precision 0.73, false alarm rate 0.38 on 2 unseen people.
 - Participant ID2 experiment (capping its dominance did not help; all data kept).
+- CNN and LSTM binary fall detectors (fall recall 0.89 and 0.88).
+- ESP-Fi HAR and CSI-HAR dataset builders, plus a combined multi-source pretraining set.
+- Transfer learning for all three models: ESP-Fi pretraining (notebooks 10–15) and multi-source pretraining (notebooks 16–21).
+- Zero-shot tests on CSI-HAR.
 
 In progress:
 
-- CNN and LSTM binary fall detectors.
-- Three-model comparison.
-- Reducing false alarms from sitting down (e.g. longer windows).
+- Three-model comparison write-up.
+- Reducing false alarms from sitting down (e.g. longer windows, multi-source pretraining).
 - Leave-one-person-out evaluation.
 
 Results for every run are in [docs/EXPERIMENT_LOG.md](docs/EXPERIMENT_LOG.md).
