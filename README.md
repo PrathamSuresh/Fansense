@@ -141,6 +141,8 @@ FanSense/
 │   ├── PIPELINE_GUIDE.md             ← start here: how everything connects
 │   ├── BUILD_WIFALL_DATASET_GUIDE.md ← how the dataset build works (incl. --id2-mode)
 │   ├── EXPERIMENT_LOG.md             ← every run, per model, with results and conclusions
+│   ├── NEXT_STEPS.md                 ← what to do next (threshold, reruns, own data)
+│   ├── SESSION_LOG_2026-12-02_03.md  ← what was done on 2–3 Dec
 │   ├── TEAM_HANDBOOK.md
 │   ├── LLM_CONTEXT.md                ← paste into ChatGPT/Claude for help
 │   ├── FanSense_Literature_Survey_and_Research_Gap_Analysis.pdf
@@ -221,7 +223,7 @@ FanSense/
 └── README.md
 ```
 
-*Datasets (`data/`) are not in GitHub; the raw WiFall data is on the shared DataHub and everyone builds the processed data locally. Trained checkpoints (each under 1 MB) and results **are** committed.*
+*Datasets (`data/`) are not in GitHub; the raw WiFall data is on the shared DataHub and everyone builds the processed data locally. Trained checkpoints and results **are** committed (most checkpoints are under 1 MB; ResNet-18 is 45 MB and CSI-BERT2 22 MB).*
 
 ## Phase 1: Leak-Free WiFall Baseline
 
@@ -299,33 +301,43 @@ produced them is not in the repository yet.
 
 ## Results (WiFall held-out test, 2 unseen people, 231 windows)
 
-**Best model so far: CNN-LSTM `binary_run1`** (notebook `09`): fall recall **0.917**,
-fall precision 0.725, fall F1 **0.810**, accuracy 0.775, false alarm rate 0.382.
-It misses the fewest falls, which is what we rank models by.
+**Two front-runners so far:**
+
+- **CSI-BERT2 `binary_run1`** (notebook `23`, pretrained and fine-tuned): the best balance. Fall F1 **0.825**,
+  fall precision **0.779**, accuracy **0.805** and the fewest false alarms (**0.273**), with fall recall 0.876.
+- **CNN-LSTM `binary_run1`** (notebook `09`, trained on WiFall only): catches the most falls, fall recall **0.917**
+  (111 of 121), but with more false alarms (0.382).
+
+CSI-BERT2 misses 5 more falls than the CNN-LSTM but raises 12 fewer false alarms. Its encoder was pretrained
+on WiFall among other data, so it may have seen the test people's CSI (without labels); see the experiment log.
 
 | Model | Run | Fall recall | Fall precision | Fall F1 | False alarm rate | Accuracy |
 |---|---|---:|---:|---:|---:|---:|
-| **CNN-LSTM** | **binary_run1 (baseline)** | **0.917** | 0.725 | **0.810** | 0.382 | **0.775** |
-| CNN-LSTM | tl_multisource_to_wifall_run1 | 0.843 | **0.750** | 0.794 | **0.309** | 0.771 |
+| **CSI-BERT2 (pretrained)** | **binary_run1** | 0.876 | **0.779** | **0.825** | **0.273** | **0.805** |
+| **CNN-LSTM** | **binary_run1 (baseline)** | **0.917** | 0.725 | 0.810 | 0.382 | 0.775 |
+| CNN-LSTM | tl_multisource_to_wifall_run1 | 0.843 | 0.750 | 0.794 | 0.309 | 0.771 |
 | CNN-LSTM | tl_espfi_to_wifall_run1 | 0.868 | 0.719 | 0.787 | 0.373 | 0.753 |
 | CNN-LSTM | binary_id2cap | 0.727 | 0.727 | 0.727 | 0.300 | 0.714 |
-| LSTM | tl_multisource_to_wifall_run1 | 0.868 | 0.745 | 0.802 | 0.327 | **0.775** |
+| LSTM | tl_multisource_to_wifall_run1 | 0.868 | 0.745 | 0.802 | 0.327 | 0.775 |
 | LSTM | binary_run1 (baseline) | 0.876 | 0.731 | 0.797 | 0.355 | 0.766 |
 | LSTM | tl_espfi_to_wifall_run1 | 0.785 | 0.725 | 0.754 | 0.327 | 0.732 |
 | CNN | binary_run1 (baseline) | 0.893 | 0.711 | 0.791 | 0.400 | 0.753 |
 | CNN | tl_multisource_to_wifall_run1 | 0.818 | 0.717 | 0.764 | 0.355 | 0.736 |
 | CNN | tl_espfi_to_wifall_run2 | **0.917** | 0.634 | 0.750 | 0.582 | 0.680 |
 | CNN | tl_espfi_to_wifall_run1 | 0.884 | 0.626 | 0.733 | 0.582 | 0.662 |
-| ResNet-18 | binary_run1 | *pending* | | | | |
-| CSI-BERT2 (pretrained) | binary_run1 | *pending* | | | | |
+| ResNet-18 | binary_run1 | 0.802 | 0.729 | 0.764 | 0.327 | 0.740 |
 
 What this shows so far:
 
-- The CNN-LSTM trained only on WiFall is still the best fall detector.
-- Multi-source pretraining (route B) gives the lowest false alarm rates (0.31–0.33)
-  for a small loss in fall recall, so it is the most promising route for cutting false alarms.
-- ESP-Fi-only pretraining (route A) did not beat the baselines, and made the CNN much worse
+- Pretrained CSI-BERT2 gives the best overall balance; the small CNN-LSTM trained only on WiFall still catches
+  the most falls.
+- A big model trained from scratch doesn't help: ResNet-18 (11.2M parameters) overfits after 3 epochs and is the
+  weakest model, with only 6 training people.
+- Multi-source pretraining (route B) lowers false alarms for every model (0.31–0.35) for a small loss in fall
+  recall. ESP-Fi-only pretraining (route A) did not beat the baselines, and made the CNN much worse
   (false alarm rate 0.58).
+- Sitting down is still the main source of false alarms for every model.
+- With only 2 test people, rankings can change between runs: seed reruns are planned.
 
 Full details for every run are in [docs/EXPERIMENT_LOG.md](docs/EXPERIMENT_LOG.md).
 
@@ -381,6 +393,7 @@ Completed:
 - CNN and LSTM binary fall detectors (fall recall 0.89 and 0.88).
 - ESP-Fi HAR and CSI-HAR dataset builders, plus a combined multi-source pretraining set.
 - Transfer learning for all three models: ESP-Fi pretraining (notebooks 10–15) and multi-source pretraining (notebooks 16–21).
+- ResNet-18 and pretrained CSI-BERT2 on WiFall (notebooks 22 and 23); CSI-BERT2 has the best balance so far.
 - Zero-shot tests on CSI-HAR.
 
 In progress:
@@ -388,7 +401,7 @@ In progress:
 - Three-model comparison write-up.
 - Reducing false alarms from sitting down (e.g. longer windows, multi-source pretraining).
 - Leave-one-person-out evaluation.
-- ResNet-18 and CSI-BERT2 on WiFall (notebooks 22 and 23). CSI-BERT2 was pretrained on WiFall among other data, so its encoder may have seen our test people; this must be stated when comparing it.
+- CSI-BERT2 reruns (lower learning rates, frozen encoder at first, without pretraining) and 2–3 seed reruns of the best models.
 
 Results for every run are in [docs/EXPERIMENT_LOG.md](docs/EXPERIMENT_LOG.md).
 

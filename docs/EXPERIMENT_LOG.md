@@ -26,13 +26,19 @@ All numbers here were read from those saved files (or, for the LSTM, from the sa
 
 | Model | Run | Fall recall | Fall precision | Fall F1 | False alarm rate | Accuracy |
 |---|---|---|---|---|---|---|
-| CNN | `binary_run1` | *pending* | | | | |
-| LSTM | `binary_run1` | *pending* | | | | |
-| CNN-LSTM | `binary_run1` | **0.92** | 0.73 | **0.81** | 0.38 | 0.77 |
+| CNN | `binary_run1` | 0.89 | 0.71 | 0.79 | 0.40 | 0.75 |
+| LSTM | `binary_run1` | 0.88 | 0.73 | 0.80 | 0.35 | 0.77 |
+| CNN-LSTM | `binary_run1` | **0.92** | 0.73 | 0.81 | 0.38 | 0.77 |
 | CNN-LSTM | `binary_id2cap` (ablation) | 0.73 | 0.73 | 0.73 | 0.30 | 0.71 |
+| ResNet-18 | `binary_run1` | 0.80 | 0.73 | 0.76 | 0.33 | 0.74 |
+| CSI-BERT2 (pretrained) | `binary_run1` | 0.88 | **0.78** | **0.82** | **0.27** | **0.81** |
 | *Always say "fall"* | *baseline* | *1.00* | *0.52* | *0.69* | *1.00* | *0.52* |
 
 **False alarm rate** = share of real not-fall windows predicted as fall.
+
+**Two front-runners (3 Dec):** the CNN-LSTM catches the most falls (111 of 121), while CSI-BERT2 has the best balance (highest fall F1 and accuracy, fewest false alarms: 30 of 110 against 42) but misses 5 more falls. CSI-BERT2's encoder was pretrained on WiFall among other data, so it may have seen the test people's CSI (without labels); see B1.
+
+Transfer-learning runs (pretrain on ESP-Fi HAR / multi-source, then fine-tune on WiFall) are summarised in section 8.
 
 ### Old 5-class runs, test set (same 2 people)
 
@@ -53,6 +59,7 @@ The last column re-scores each 5-class model as a fall detector (any non-fall pr
 | D1 | 24 Nov | Split by **participant** (6/2/2 people), not by recording | The old recording-level split put all 10 people in every split, inflating scores to ~0.75 F1 | `docs/progress_cnn_cnnlstm.md` |
 | D2 | 29 Nov | Switch from **5-class to binary** fall detection | FanSense is a fall alarm. 5-class accuracy (~0.42) was dragged down by sit/stand/jump/walk confusion, which a fall alarm doesn't need | CNN-LSTM fall F1 0.58 → 0.81 (CL2 → CL3) |
 | D3 | 29 Nov | Keep **all of ID2** in training (`--id2-mode all`) | Capping ID2 to 32 recordings didn't improve validation and lost many falls on test; sit-vs-fall confusion stayed the same | CL4 vs CL3 |
+| D4 | 2 Dec | **Every run gets a new `RUN_NAME`**; notebooks 07–09 moved to `binary_run2` and test the run they just trained (`BEST_RUN = RUN_NAME`) | A reused run name overwrote CL3's results and checkpoint in the transfer-learning commit (d8f9c56); restored from f88a595 | git history, 2 Dec |
 
 ---
 
@@ -84,9 +91,17 @@ The last column re-scores each 5-class model as a fall detector (any non-fall pr
 - **Conclusion:** `use_diff` + augmentation gave the best validation accuracy and fall recall. But fall recall fell from 0.90 (val) to 0.55 (test). With only 2 people per split, numbers swing a lot.
 - **Files:** `results/CNN/run3_diff_augment/`, `checkpoints/CNN/best_model_run3_diff_augment.pth`
 
-### C4 · binary · `binary_run1`: *pending*
-- **Settings (already in notebook 07):** `WiFiCNN(num_classes=2, dropout=0.3, use_diff=True, augment=True)`, Adam lr 1e-3, weight decay 1e-4, patience 10.
-- **Results:** *to fill in after the run.*
+### C4 · binary · `binary_run1`
+- **Settings:** `WiFiCNN(num_classes=2, dropout=0.3, use_diff=True, augment=True)`, Adam lr 1e-3, weight decay 1e-4, patience 10.
+- **Training:** stopped at epoch 12, best epoch 2. Train accuracy 0.89 at best (max 0.93).
+- **Val:** loss 0.586 · accuracy 0.76 · fall recall 0.80 · fall precision 0.74.
+- **Test:** fall recall 0.89 · fall precision 0.71 · fall F1 0.79 · false alarm rate 0.40 · accuracy 0.75.
+  - Confusion: 108 of 121 falls caught (13 missed); 44 of 110 non-falls flagged as fall.
+  - Share of each activity predicted as fall: fall 0.89 · **sit 0.67** · **stand 0.56** · walk 0.22 · jump 0.17.
+  - By person (fall recall / false alarm rate): ID4 0.89 / 0.50 · ID8 0.90 / 0.30.
+- **Conclusion:** close to the CNN-LSTM on falls caught, but the most false alarms of the binary models (sitting and standing up). Best epoch is very early (2), so it overfits fast.
+- **Note:** this run was made on macOS, where the test windows come out in a different order (see section 9, "window order"). The scores are unaffected; the breakdown above was matched to the macOS order.
+- **Files:** `results/CNN/binary_run1/`, `checkpoints/CNN/best_model_binary_run1.pth`
 
 ---
 
@@ -105,9 +120,17 @@ The last column re-scores each 5-class model as a fall detector (any non-fall pr
 - **Conclusion:** highest fall recall of the 5-class models, but it never correctly predicted sit or walk. It leaned heavily towards "fall". Its higher accuracy comes from that, not from understanding the other activities.
 - **Files:** only in the notebook's saved output. The checkpoint (`results/checkpoints/lstm_best.pth`) and results (`results/lstm/`) stayed on Pradhyumna's laptop and are not in the repo.
 
-### L2 · binary · `binary_run1`: *pending*
-- **Settings (already in notebook 08):** same model with `num_classes` read from `label_map.json` (= 2). Saves to `checkpoints/LSTM/best_model_binary_run1.pth` and `results/LSTM/binary_run1/`.
-- **Results:** *to fill in after the run.*
+### L2 · binary · `binary_run1`
+- **Settings:** same model with `num_classes` read from `label_map.json` (= 2); training setup as L1 (AdamW, weight decay 1e-3, patience 12, square-root class weights).
+- **Training:** stopped at epoch 23, best epoch 11. Train accuracy 0.94 at best (max 0.95).
+- **Val:** loss **0.471** · accuracy **0.83** · fall recall **0.92** · fall precision **0.79** (best validation scores of the WiFall-only models).
+- **Test:** fall recall 0.88 · fall precision 0.73 · fall F1 0.80 · false alarm rate 0.35 · accuracy 0.77.
+  - Confusion: 106 of 121 falls caught (15 missed); 39 of 110 non-falls flagged as fall.
+  - Share of each activity predicted as fall: fall 0.88 · **sit 0.59** · jump 0.34 · stand 0.33 · walk 0.15.
+  - By person (fall recall / false alarm rate): ID4 0.89 / 0.52 · ID8 0.87 / 0.20.
+- **Conclusion:** best on validation but not on test. With 2 people per split, validation ranking doesn't reliably predict test ranking.
+- **Note:** made on macOS (different test-window order, see section 9); scores unaffected, breakdown matched to that order.
+- **Files:** `results/LSTM/binary_run1/`, `checkpoints/LSTM/best_model_binary_run1.pth`
 
 ---
 
@@ -157,13 +180,75 @@ The last column re-scores each 5-class model as a fall detector (any non-fall pr
 
 ---
 
-## 6. Open questions / next experiments
+## 6. ResNet-18 (`src/models/resnet.py`, `WiFiResNet18`) · notebook `22_resnet18.ipynb`
+
+**Architecture:** our own ResNet-18 (11.2M parameters), following the set-up the WiFall authors use in KNN-MMD (Zhao et al., IEEE TMC 2025). Each window is normalised per subcarrier over time, treated as a 1-channel 100 × 52 image, passed through an input BatchNorm, a 7 × 7 stem and the standard ResNet-18 stages (2-2-2-2 BasicBlocks, 64/128/256/512 channels), then global average pooling, dropout and a linear layer. Trained from scratch (the authors start from ImageNet weights). Option `augment` = the CNN's augmentation.
+
+### R1 · binary · `binary_run1`
+- **Settings:** `WiFiResNet18(num_classes=2, dropout=0.3, input_norm=True, augment=True)`, Adam lr 1e-3, weight decay 1e-4, patience 10. ~2.8 min per epoch on a laptop CPU.
+- **Training:** stopped at epoch 13, best epoch 3. Train accuracy 0.88 at best (max 0.95).
+- **Val:** loss 0.628 · accuracy 0.73 · fall recall 0.83 · fall precision 0.70.
+- **Test:** fall recall 0.80 · fall precision 0.73 · fall F1 0.76 · false alarm rate 0.33 · accuracy 0.74.
+  - Confusion: 97 of 121 falls caught (24 missed); 36 of 110 non-falls flagged as fall.
+  - Share of each activity predicted as fall: fall 0.80 · **sit 0.56** · stand 0.33 · jump 0.24 · walk 0.19.
+  - By person (fall recall / false alarm rate): ID4 0.74 / 0.19 · ID8 0.87 / 0.46.
+- **Conclusion:** the weakest binary model. With 60× the CNN's parameters and only 6 training people, it overfits after epoch 3 (later epochs drift towards calling everything a fall). A much bigger model doesn't help on this little data.
+- **Files:** `results/ResNet18/binary_run1/`, `checkpoints/ResNet18/best_model_binary_run1.pth` (45 MB)
+
+---
+
+## 7. CSI-BERT2 (`src/models/csi_bert2.py`, `CSIBERT2Classifier`) · notebook `23_csi_bert2_finetune.ipynb`
+
+**Architecture:** the CSI-BERT2 encoder (Zhao et al., IEEE TMC 2025; Apache 2.0): a time-step re-weighting layer, CSI and time embeddings, and a 6-layer BERT transformer (hidden 128, 8 heads), followed by our fall / not-fall head (attention pooling with 4 heads → dropout → 2-layer MLP). 5.4M parameters. Each window is normalised per subcarrier over time, as in the authors' pretraining; timestamps are evenly spaced packets.
+
+**Pretrained weights:** `RS2002/CSI-BERT2` on Hugging Face. They are only the encoder, pretrained self-supervised (predicting / recovering CSI) on WiGesture, **WiFall** and WiCount. The head is new and the whole model is fine-tuned. ⚠️ Because WiFall was in the pretraining data, the encoder may have seen our validation/test people's CSI (without labels), which could flatter its scores. State this in the report.
+
+### B1 · binary · `binary_run1` (pretrained, fine-tuned)
+- **Settings:** `CSIBERT2Classifier(num_classes=2, dropout=0.3)` + `load_pretrained("RS2002/CSI-BERT2")`. AdamW, weight decay 0.01, lr **1e-4 for the encoder and 5e-4 for the new head**, patience 10. ~5–8 min per epoch on a laptop CPU.
+- **Training:** stopped at epoch 17, best epoch 7. Train accuracy 0.95 at best (max **1.00**). Validation loss was unstable (0.46 at epoch 7, 0.92 at epoch 6, up to 1.57 later): it memorises the training people quickly.
+- **Val:** loss **0.458** · accuracy 0.81 · fall recall 0.88 · fall precision 0.77 (lowest validation loss of any model).
+- **Test:** fall recall 0.88 · fall precision **0.78** · fall F1 **0.82** · false alarm rate **0.27** · accuracy **0.81**.
+  - Confusion: 106 of 121 falls caught (15 missed); **30** of 110 non-falls flagged as fall.
+  - Share of each activity predicted as fall: fall 0.88 · **sit 0.52** · stand 0.26 · jump 0.17 · walk 0.15.
+  - By person (fall recall / false alarm rate): ID4 0.87 / 0.31 · ID8 0.88 / 0.23.
+- **Compared with CL3 (CNN-LSTM):** 5 more falls missed (15 vs 10) but 12 fewer false alarms (30 vs 42); best fall F1, precision, accuracy and false alarm rate of all models. Much more even across the two test people (false alarm rate 0.31 / 0.23 against the CNN-LSTM's 0.59 / 0.18). Sitting down is still the main source of false alarms.
+- **Conclusion:** the best-balanced model so far, but (1) the pretraining caveat above and (2) a single run with fast overfitting. Next: lower learning rates (encoder 1e-5, head 1e-4), freezing the encoder at first, `PRETRAINED = False` to measure the effect of pretraining, and seed reruns.
+- **Files:** `results/CSI_BERT2/binary_run1/`, `checkpoints/CSI_BERT2/best_model_binary_run1.pth` (22 MB)
+
+---
+
+## 8. Transfer learning (Pradhyumna, 30 Nov) · notebooks 10–21
+
+Pretrain on other Wi-Fi CSI datasets (all mapped to fall / not fall, split by person), then fine-tune on WiFall. Route A: ESP-Fi HAR (ESP32). Route B: multi-source = ESP-Fi HAR + CSI-HAR (Raspberry Pi). Details and run order are in the README ("Phase 2: Transfer Learning"). Test = same 2 WiFall people as above.
+
+| Model | Run | Fall recall | Fall precision | Fall F1 | False alarm rate | Accuracy |
+|---|---|---|---|---|---|---|
+| CNN | `tl_espfi_to_wifall_run1` | 0.88 | 0.63 | 0.73 | 0.58 | 0.66 |
+| CNN | `tl_espfi_to_wifall_run2` | 0.92 | 0.63 | 0.75 | 0.58 | 0.68 |
+| CNN | `tl_multisource_to_wifall_run1` | 0.82 | 0.72 | 0.76 | 0.35 | 0.74 |
+| LSTM | `tl_espfi_to_wifall_run1` | 0.79 | 0.73 | 0.75 | 0.33 | 0.73 |
+| LSTM | `tl_multisource_to_wifall_run1` | 0.87 | 0.74 | 0.80 | 0.33 | 0.77 |
+| CNN-LSTM | `tl_espfi_to_wifall_run1` | 0.87 | 0.72 | 0.79 | 0.37 | 0.75 |
+| CNN-LSTM | `tl_multisource_to_wifall_run1` | 0.84 | 0.75 | 0.79 | 0.31 | 0.77 |
+
+- **Conclusion:** ESP-Fi-only pretraining didn't beat the WiFall-only baselines and made the CNN much worse (false alarm rate 0.58). Multi-source pretraining lowered false alarms for every model (0.31–0.35) for a small loss in fall recall. None beats CSI-BERT2's 0.27.
+- Pretraining-set scores are on each pretraining dataset's own test set and are not comparable; they are in `results/<MODEL>/espfi_pretrain_run1/` and `multisource_pretrain_run1/`.
+- Zero-shot tests on CSI-HAR are in `results/*_WiFall/zeroshot_csihar/` and `results/*_TL/zeroshot_csihar/`; the code that made them is not in the repo yet.
+
+---
+
+## 9. Open questions / next experiments
 
 | Idea | Why | Status |
 |---|---|---|
-| CNN and LSTM binary runs (C4, L2) | Complete the 3-model comparison | in progress |
+| CNN and LSTM binary runs (C4, L2) | Complete the model comparison | done (3 Dec) |
+| ResNet-18 and CSI-BERT2 (R1, B1) | Two models from the WiFall authors' work | done (3 Dec) |
+| CSI-BERT2 reruns: lower lr (encoder 1e-5, head 1e-4); freeze encoder for the first epochs | It overfits fast (train accuracy 1.00) | not started |
+| CSI-BERT2 with `PRETRAINED = False` | Does pretraining actually help, given the WiFall-in-pretraining caveat? | not started |
+| Seed reruns (2–3 seeds) of CNN-LSTM, LSTM multi-source TL and CSI-BERT2 | Test is 2 people; check the ranking isn't luck, report mean ± spread | not started |
+| **Window order differs between Windows and macOS** | `load_wifall.py` sorts folder paths; Windows sorts case-insensitively, macOS doesn't, so the folder `Jump` comes first on a Mac. Same windows, different order: scores are fine, but `predictions.csv` rows only line up with `window_metadata_*.csv` built on the same OS. Fix: sort by `name.lower()` | not started |
 | Longer windows (e.g. 200 packets ≈ 2.4 s) | A 1.2 s window may not show how the movement *ends* (on the floor vs in a chair), which is what separates a fall from sitting down | not started |
-| Choose the decision threshold on validation | Trade some fall recall for fewer false alarms in a controlled way | not started |
+| Choose the decision threshold on validation | Trade fall recall against false alarms in a controlled way, on each model's best checkpoint (don't pick later, overfitted epochs) | not started |
 | Leave-one-person-out evaluation (10 folds) | Test is only 2 people, and ID4 and ID8 behave very differently | not started |
 | Same training setup for the LSTM | It uses AdamW 1e-3, patience 12 and sqrt class weights, unlike the other two | to discuss |
 | Fix `src/evaluation/benchmark.py` | It reads `results/<MODEL>/metrics.csv`, but runs save to `results/<MODEL>/<run>/` | not started |
