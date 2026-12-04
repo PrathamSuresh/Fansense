@@ -2,6 +2,9 @@
 
 Local India session. Earlier history: [3 December](../docs/log_session_3rd_Dec.md).
 
+For the full session record, including shell repair, live monitoring, repository
+organization and the push, see [docs/log_session_4th_Dec.md](../docs/log_session_4th_Dec.md).
+
 ## Results
 
 | Capture | Configuration / action | Ping replies | CSI rows |
