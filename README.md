@@ -14,7 +14,7 @@
 
 FanSense is a contactless human activity recognition and fall detection system that uses Wi-Fi Channel State Information (CSI) to identify human activities without requiring cameras or wearable devices.
 
-The system uses two ESP32 boards to transmit and receive Wi-Fi signals. Changes in received CSI measurements caused by human movement are processed using signal-processing and machine-learning techniques to recognise activities and detect potential falls.
+The system measures how Wi-Fi signals change as people move. Our current hardware setup is one ESP32-S3 receiver and a 2.4 GHz home router as the transmitter (the original plan used two ESP32 boards); see [Phase 3](#phase-3-own-hardware-data-collection-esp32-s3). Changes in received CSI measurements caused by human movement are processed using signal-processing and machine-learning techniques to recognise activities and detect potential falls.
 
 Our research also investigates the effect of environmental interference, particularly ceiling fans, on Wi-Fi CSI-based activity recognition.
 
@@ -35,9 +35,9 @@ Our research also investigates the effect of environmental interference, particu
 
 | Component | Technology |
 |---|---|
-| Hardware | 2 × ESP32 boards |
-| Firmware | ESP-IDF |
-| CSI Collection | Espressif ESP-CSI |
+| Hardware | 1 × ESP32-S3 (receiver, CH343 USB serial) + 2.4 GHz home router (transmitter) |
+| Firmware | ESP-IDF 5.5.6 (C) |
+| CSI Collection | Espressif ESP-CSI `csi_recv_router` example (adapted) + Python serial capture tool (pyserial) |
 | Programming | Python |
 | Data Processing | NumPy, Pandas, SciPy |
 | Visualisation | Matplotlib |
@@ -142,13 +142,25 @@ FanSense/
 │   ├── BUILD_WIFALL_DATASET_GUIDE.md ← how the dataset build works (incl. --id2-mode)
 │   ├── EXPERIMENT_LOG.md             ← every run, per model, with results and conclusions
 │   ├── NEXT_STEPS.md                 ← what to do next (threshold, reruns, own data)
-│   ├── SESSION_LOG_2026-12-02_03.md  ← what was done on 2–3 Dec
+│   ├── SESSION_LOG_2026-12-02_03.md  ← what was done on 2–3 Dec (models)
+│   ├── log_session_3rd_Dec.md        ← 3 Dec: first ESP32-S3 setup and CSI troubleshooting
+│   ├── log_session_4th_Dec.md        ← 4 Dec: hardware session (promiscuous mode fix, repo organisation)
+│   ├── SESSION_LOG_2026-12-04_05.md  ← 4–5 Dec night: ensemble verified, improved CSI-BERT2 run
+│   ├── CSI_DATA_COLLECTION.md        ← own-data collection plan and trial procedure
 │   ├── TEAM_HANDBOOK.md
 │   ├── LLM_CONTEXT.md                ← paste into ChatGPT/Claude for help
 │   ├── FanSense_Literature_Survey_and_Research_Gap_Analysis.pdf
 │   └── progress_cnn_cnnlstm.md       ← 5-class history (superseded)
 │
 ├── hardware/                     ← ESP32-S3 firmware, serial tools and setup guide
+│   ├── README.md                     ← how to build/flash, view packets and save a timed capture
+│   ├── SESSION_LOG_2026-12-04.md     ← hardware troubleshooting results (4 Dec)
+│   ├── esp_idf_shell.cmd             ← opens a working ESP-IDF shell on Windows
+│   ├── requirements.txt              ← pyserial for the laptop capture tool
+│   ├── firmware/esp32s3_csi/         ← board firmware (C), no router credentials stored
+│   ├── tools/diagnose_csi_serial.py  ← timed serial capture → logs/ (.log + .json summary)
+│   ├── diagnostics/                  ← compact capture evidence (session_2026-12-04.json)
+│   └── data_collection/              ← (empty) for the labelled-trial recorder
 │
 ├── notebooks/
 │   ├── 01_dataset_exploration.ipynb
@@ -302,6 +314,63 @@ produced them is not in the repository yet.
 
 ---
 
+## Phase 3: Own Hardware Data Collection (ESP32-S3)
+
+Goal: record our own Wi-Fi CSI dataset with **fall, jump, sit, stand and walk** trials under **fan off / low /
+medium / high**, saved in the same layout as WiFall so the existing pipeline and models can be used on it.
+
+### Setup
+
+- **Receiver:** one ESP32-S3, connected to the Windows laptop by USB (CH343 serial, COM3, 921600 baud).
+- **Transmitter:** the 2.4 GHz home router. The ESP32 pings the router, and the CSI of the router's replies is
+  measured on the board and printed over USB as lines starting with `CSI_DATA,`.
+- **Firmware:** ESP-IDF 5.5.6, adapted from Espressif's ESP-CSI `csi_recv_router` example (C, runs on the board).
+  The repository copy is in `hardware/firmware/esp32s3_csi/`; router credentials are entered locally through
+  `idf.py menuconfig` and are never committed.
+- **Laptop tool:** `hardware/tools/diagnose_csi_serial.py` (Python) saves a timed capture with timestamps and a JSON
+  summary (CSI rows, ping replies, five-second counts, gaps). Captures go to `logs/`, which is not committed.
+
+Step-by-step commands (open the ESP-IDF shell, build, flash, watch live packets, save a capture):
+[hardware/README.md](hardware/README.md).
+
+### What has been done
+
+| Date | Work | Outcome |
+|---|---|---|
+| 3 Dec | Installed ESP-IDF 5.5.6, built and flashed `csi_recv_router`, router credentials set | CSI appeared, then stalled after ~10–15 packets while pings kept succeeding |
+| 3 Dec | Ping rate 100 → 10/s, Wi-Fi power saving off, 512-byte ping payload, ping and filter logging | Only short bursts of CSI; not a steady stream |
+| 4 Dec | Fixed the Windows ESP-IDF shell (wrong Python environment), added `esp_idf_shell.cmd` | Reliable build/flash environment |
+| 4 Dec | Wrote the timed capture tool; baseline 60 s capture | 504 ping replies but only 7 CSI rows |
+| 4 Dec | Enabled HT-LTF | CSI rows grew from 128 to 256 values, still stalled |
+| 4 Dec | **Enabled promiscuous mode** after CSI start | **337 CSI rows in 60 s**, samples in every 5-second interval; live monitor showed continuous packets |
+| 4 Dec | Moved firmware, tool and docs into `hardware/` | Firmware tracked in the repo (credential-free), upstream license kept |
+
+### Current status and open problems
+
+- **Rate:** the 60 s capture averaged ~5.6 CSI rows/s (including startup). The target is ~100 rows/s. Long-run
+  stability (several minutes) has not been measured yet.
+- **Format:** current rows have 256 CSI values; the WiFall pipeline expects 104 (52 complex subcarriers). Which
+  subcarriers to keep, and in what order, still has to be checked against a WiFall sample.
+- **Not built yet:** the labelled trial recorder (countdown, one CSV per trial, trial manifest) and the converter to
+  WiFall's folder/CSV layout.
+- The repository copy of the firmware has not yet been built and flashed from its new location (the board still
+  runs the build from the original Desktop project).
+
+### Next steps
+
+1. 3-minute capture with the current firmware (`--seconds 180 --live`, press RST once); check gaps, resets and the
+   real CSI rate before changing the ping rate.
+2. Validate the 256 → 104 value conversion against WiFall data, then write the converter.
+3. Build the labelled recorder, then record trials: router and ESP32 2–3 m apart at the same height, fixed positions,
+   mattress for falls, every activity under every fan setting, file names like
+   `ID1/walk/session01_fan_off_trial01.csv`.
+
+Full plan: [docs/CSI_DATA_COLLECTION.md](docs/CSI_DATA_COLLECTION.md). Session details:
+[3 Dec](docs/log_session_3rd_Dec.md), [4 Dec](docs/log_session_4th_Dec.md),
+[4 Dec hardware handoff](hardware/SESSION_LOG_2026-12-04.md).
+
+---
+
 ## Results (WiFall held-out test, 2 unseen people, 231 windows)
 
 **Best result so far: an ensemble** (notebook `25`): average the fall probabilities of CSI-BERT2 (weight 0.6),
@@ -323,6 +392,7 @@ on WiFall among other data, so it may have seen the test people's CSI (without l
 |---|---|---:|---:|---:|---:|---:|
 | **Ensemble** (CSI-BERT2 + LSTM + LSTM multi-src TL, threshold 0.60) | threshold_ensemble_run1 | 0.860 | **0.832** | **0.846** | **0.191** | **0.835** |
 | CSI-BERT2 (pretrained) | binary_run1 | 0.876 | 0.779 | 0.825 | 0.273 | 0.805 |
+| CSI-BERT2 (pretrained, improved recipe, notebook 24) | improved_run1 | 0.818 | 0.728 | 0.770 | 0.336 | 0.745 |
 | **CNN-LSTM** | **binary_run1 (baseline)** | **0.917** | 0.725 | 0.810 | 0.382 | 0.775 |
 | CNN-LSTM | tl_multisource_to_wifall_run1 | 0.843 | 0.750 | 0.794 | 0.309 | 0.771 |
 | CNN-LSTM | tl_espfi_to_wifall_run1 | 0.868 | 0.719 | 0.787 | 0.373 | 0.753 |
@@ -347,6 +417,9 @@ What this shows so far:
 - Multi-source pretraining (route B) lowers false alarms for every model (0.31–0.35) for a small loss in fall
   recall. ESP-Fi-only pretraining (route A) did not beat the baselines, and made the CNN much worse
   (false alarm rate 0.58).
+- The "improved" CSI-BERT2 recipe (notebook 24: ESP-Fi stage, frozen-head warm-up, lower learning rates,
+  augmentation, all on together) was worse than plain fine-tuning (fall F1 0.770 vs 0.825); its validation loss
+  was already worse (0.636 vs 0.458). Ablations would be needed to tell which change hurt.
 - Sitting down is still the main source of false alarms for every model.
 - With only 2 test people, rankings can change between runs: seed reruns are planned.
 
@@ -357,9 +430,9 @@ Full details for every run are in [docs/EXPERIMENT_LOG.md](docs/EXPERIMENT_LOG.m
 ## Development Environment
 
 For ESP32-S3 firmware, live packets and timed captures, see
-[hardware/README.md](hardware/README.md). The full 4 December session record is in
-[docs/log_session_4th_Dec.md](docs/log_session_4th_Dec.md), with a focused
-[hardware handoff](hardware/SESSION_LOG_2026-12-04.md).
+[hardware/README.md](hardware/README.md) (ESP-IDF 5.5.6 on Windows, opened with
+`cmd.exe /k .\hardware\esp_idf_shell.cmd` from the repository root). Hardware status is summarised in
+[Phase 3](#phase-3-own-hardware-data-collection-esp32-s3).
 
 Each team member trains their assigned model locally (VS Code + a `.venv`) or in Google Colab.
 
@@ -388,7 +461,7 @@ The project follows a collaborative development approach, with responsibilities 
 
 ## Project Status
 
-**Current Phase: Deep Learning Model Development**
+**Current Phase: Deep Learning Model Development + Own Hardware Data Collection**
 
 Completed:
 
@@ -410,7 +483,9 @@ Completed:
 - ESP-Fi HAR and CSI-HAR dataset builders, plus a combined multi-source pretraining set.
 - Transfer learning for all three models: ESP-Fi pretraining (notebooks 10–15) and multi-source pretraining (notebooks 16–21).
 - ResNet-18 and pretrained CSI-BERT2 on WiFall (notebooks 22 and 23); CSI-BERT2 has the best single-model balance.
-- Threshold tuning and ensembles (notebook 25): best ensemble reaches 0.835 test accuracy.
+- Threshold tuning and ensembles (notebook 25): best ensemble reaches 0.835 test accuracy (rerun and verified 5 Dec).
+- Improved CSI-BERT2 recipe (notebook 24): tested; worse than plain fine-tuning (fall F1 0.770 vs 0.825).
+- ESP32-S3 + ESP-IDF 5.5.6 set up; firmware and capture tool in `hardware/`; promiscuous mode fixed the CSI stall (337 rows in 60 s).
 - Zero-shot tests on CSI-HAR.
 
 In progress:
@@ -418,7 +493,8 @@ In progress:
 - Three-model comparison write-up.
 - Reducing false alarms from sitting down (e.g. longer windows, multi-source pretraining).
 - Leave-one-person-out evaluation.
-- Improved CSI-BERT2 fine-tuning (notebook 24: ESP-Fi stage, frozen-head warm-up, lower learning rates, augmentation), then ablations and 2–3 seed reruns.
+- 2–3 seed reruns of the best models; possibly CSI-BERT2 ablations (one notebook-24 change at a time).
+- ESP32-S3 capture: measuring sustained CSI rate (target ~100 rows/s) and validating the 256 → 104 value conversion.
 
 Results for every run are in [docs/EXPERIMENT_LOG.md](docs/EXPERIMENT_LOG.md).
 
@@ -427,7 +503,7 @@ Planned:
 - Ceiling-fan interference experiments.
 - Evaluation under different fan speeds.
 - Cross-room generalisation.
-- ESP32-based CSI data collection.
+- Labelled trial recorder and our own dataset (fall / jump / sit / stand / walk × fan off, low, medium, high).
 - Testing on our own hardware.
 - Monitoring dashboard development.
 

@@ -32,6 +32,7 @@ All numbers here were read from those saved files (or, for the LSTM, from the sa
 | CNN-LSTM | `binary_id2cap` (ablation) | 0.73 | 0.73 | 0.73 | 0.30 | 0.71 |
 | ResNet-18 | `binary_run1` | 0.80 | 0.73 | 0.76 | 0.33 | 0.74 |
 | CSI-BERT2 (pretrained) | `binary_run1` | 0.88 | 0.78 | 0.82 | 0.27 | 0.81 |
+| CSI-BERT2 (pretrained, improved recipe) | `improved_run1` | 0.82 | 0.73 | 0.77 | 0.34 | 0.74 |
 | **Ensemble** CSI-BERT2 0.6 + LSTM 0.2 + LSTM multi-src TL 0.2, threshold 0.60 | `threshold_ensemble_run1` | 0.86 | **0.83** | **0.85** | **0.19** | **0.84** |
 | *Always say "fall"* | *baseline* | *1.00* | *0.52* | *0.69* | *1.00* | *0.52* |
 
@@ -201,7 +202,7 @@ The last column re-scores each 5-class model as a fall detector (any non-fall pr
 
 ---
 
-## 7. CSI-BERT2 (`src/models/csi_bert2.py`, `CSIBERT2Classifier`) · notebook `23_csi_bert2_finetune.ipynb`
+## 7. CSI-BERT2 (`src/models/csi_bert2.py`, `CSIBERT2Classifier`) · notebooks `23_csi_bert2_finetune.ipynb`, `24_csi_bert2_improved.ipynb`
 
 **Architecture:** the CSI-BERT2 encoder (Zhao et al., IEEE TMC 2025; Apache 2.0): a time-step re-weighting layer, CSI and time embeddings, and a 6-layer BERT transformer (hidden 128, 8 heads), followed by our fall / not-fall head (attention pooling with 4 heads → dropout → 2-layer MLP). 5.4M parameters. Each window is normalised per subcarrier over time, as in the authors' pretraining; timestamps are evenly spaced packets.
 
@@ -218,6 +219,25 @@ The last column re-scores each 5-class model as a fall detector (any non-fall pr
 - **Compared with CL3 (CNN-LSTM):** 5 more falls missed (15 vs 10) but 12 fewer false alarms (30 vs 42); best fall F1, precision, accuracy and false alarm rate of all models. Much more even across the two test people (false alarm rate 0.31 / 0.23 against the CNN-LSTM's 0.59 / 0.18). Sitting down is still the main source of false alarms.
 - **Conclusion:** the best-balanced model so far, but (1) the pretraining caveat above and (2) a single run with fast overfitting. Next: lower learning rates (encoder 1e-5, head 1e-4), freezing the encoder at first, `PRETRAINED = False` to measure the effect of pretraining, and seed reruns.
 - **Files:** `results/CSI_BERT2/binary_run1/`, `checkpoints/CSI_BERT2/best_model_binary_run1.pth` (22 MB)
+
+### B2 · binary · `improved_run1` (notebook 24: improved fine-tuning recipe)
+- **Question:** B1 overfits within a few epochs. Does a gentler recipe (the "Next" list in B1) fine-tune better?
+- **Settings:** same model and pretrained weights as B1, with all four notebook-24 changes switched on together:
+  1. **ESP-Fi stage** (`USE_ESPFI_STAGE = True`): 3 epochs on ESP-Fi HAR first (`espfi_stage_improved_run1`; val loss 0.651 → 0.635 → 0.651, val accuracy ~0.62).
+  2. **Frozen-encoder warm-up**: 3 epochs training only the head on WiFall (`warmup_improved_run1`; val loss 1.13 → 0.95 → 1.01).
+  3. **Lower learning rates** for the full fine-tune: encoder **1e-5**, head **1e-4** (B1: 1e-4 / 5e-4).
+  4. **Augmentation** on (`AUGMENT = True`).
+  Patience 10, up to 50 epochs. Total ~3 h on a laptop CPU.
+- **Training:** stopped at epoch 35, best epoch **25**. Train accuracy 0.93 at best (max 0.94). It improved slowly and steadily rather than overfitting fast, but never got close to B1.
+- **Val:** loss **0.636** · accuracy 0.73 · fall recall 0.91 · fall precision 0.68 (B1: loss 0.458, accuracy 0.81).
+- **Test:** fall recall 0.82 · fall precision 0.73 · fall F1 **0.77** · false alarm rate **0.34** · accuracy **0.74**.
+  - Confusion: 99 of 121 falls caught (22 missed); 37 of 110 non-falls flagged as fall.
+  - Share of each activity predicted as fall: fall 0.82 · **sit 0.63** · stand 0.30 · walk 0.22 · jump 0.21.
+  - By person (fall recall / false alarm rate): ID4 0.74 / 0.30 · ID8 0.90 / 0.38.
+- **Compared with B1:** worse on every test metric (F1 0.82 → 0.77, false alarms 30 → 37, 7 more falls missed). The higher validation loss already predicted this before the test step.
+- **Conclusion:** the improved recipe did **not** help. Likely causes (untested): the learning rates are too low to adapt the encoder to WiFall, and/or the ESP-Fi stage pulls the encoder towards a different domain (ESP-Fi-only pretraining also hurt the CNN in section 8). Because all four changes were on together, we can't say which one hurt without ablations.
+- **Decision:** keep B1 as the CSI-BERT2 model (and in the ensemble, E1). Report B2 as a negative result.
+- **Files:** `results/CSI_BERT2/improved_run1/` (+ `espfi_stage_improved_run1/`, `warmup_improved_run1/` histories), `checkpoints/CSI_BERT2/best_model_improved_run1.pth`. Committed in `bf3da9e`.
 
 ---
 
@@ -251,7 +271,7 @@ Pretrain on other Wi-Fi CSI datasets (all mapped to fall / not fall, split by pe
 - **Test:** accuracy **0.835** · fall recall 0.860 · fall precision **0.832** · fall F1 **0.846** · false alarm rate **0.191**. 104 of 121 falls caught (17 missed), 21 of 110 non-falls flagged.
 - **Compared with the best single model (CSI-BERT2):** +3 points accuracy, 9 fewer false alarms (21 vs 30), 2 more falls missed.
 - **Caveat:** many combinations were searched on only 230 validation windows, so the choice itself may be a little lucky. The next 7 ensembles by validation all score 0.81–0.83 on test, so the gain over single models looks real.
-- **Files:** `results/ENSEMBLE/threshold_ensemble_run1/` (`single_models.csv`, `ensembles.csv`), written when notebook 25 is run.
+- **Files:** `results/ENSEMBLE/threshold_ensemble_run1/` (`single_models.csv`, `ensembles.csv`). First computed by a Claude session on 3 Dec; **rerun by Pratham on 5 Dec with identical results**, notebook outputs and CSVs committed in `c0fbb2d`.
 
 ---
 
@@ -261,13 +281,13 @@ Pretrain on other Wi-Fi CSI datasets (all mapped to fall / not fall, split by pe
 |---|---|---|
 | CNN and LSTM binary runs (C4, L2) | Complete the model comparison | done (3 Dec) |
 | ResNet-18 and CSI-BERT2 (R1, B1) | Two models from the WiFall authors' work | done (3 Dec) |
-| CSI-BERT2 ablations: turn off one of notebook 24's switches per run | Which of the four changes actually helps (for the paper) | after notebook 24 |
+| CSI-BERT2 ablations: turn off one of notebook 24's switches per run | B2 was worse than B1 with all four on; which change hurt? | optional (~1–3 h per run) |
 | CSI-BERT2 with `PRETRAINED = False` | Does pretraining actually help, given the WiFall-in-pretraining caveat? | not started |
 | Seed reruns (2–3 seeds) of CNN-LSTM, LSTM multi-source TL and CSI-BERT2 | Test is 2 people; check the ranking isn't luck, report mean ± spread | not started |
 | **Window order differs between Windows and macOS** | `load_wifall.py` sorts folder paths; Windows sorts case-insensitively, macOS doesn't, so the folder `Jump` comes first on a Mac. Same windows, different order: scores are fine, but `predictions.csv` rows only line up with `window_metadata_*.csv` built on the same OS. Fix: sort by `name.lower()` | not started |
 | Longer windows (e.g. 200 packets ≈ 2.4 s) | A 1.2 s window may not show how the movement *ends* (on the floor vs in a chair), which is what separates a fall from sitting down | not started |
 | Choose the decision threshold on validation | Trade fall recall against false alarms in a controlled way | done (E1): single-model thresholds didn't carry over to test; ensembles did help |
-| Improved CSI-BERT2 (notebook 24): ESP-Fi stage + frozen-head warm-up + lr 1e-5/1e-4 + augmentation | Fix B1's fast overfitting; then add it to notebook 25's ensemble | ready to run |
+| Improved CSI-BERT2 (notebook 24): ESP-Fi stage + frozen-head warm-up + lr 1e-5/1e-4 + augmentation | Fix B1's fast overfitting; then add it to notebook 25's ensemble | done (5 Dec, B2): worse than B1, not added to the ensemble |
 | Leave-one-person-out evaluation (10 folds) | Test is only 2 people, and ID4 and ID8 behave very differently | not started |
 | Same training setup for the LSTM | It uses AdamW 1e-3, patience 12 and sqrt class weights, unlike the other two | to discuss |
 | Fix `src/evaluation/benchmark.py` | It reads `results/<MODEL>/metrics.csv`, but runs save to `results/<MODEL>/<run>/` | not started |
