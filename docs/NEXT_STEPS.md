@@ -40,7 +40,7 @@ Results for every run are in `docs/EXPERIMENT_LOG.md`. What happened on 2–3 De
 ## 6. Own data collection (from 3 Dec, 11 am)
 - Copy WiFall's setup: one ESP32-S3 receiver + a Wi-Fi router as transmitter, ESP-CSI `csi_recv_router` firmware, ~100 packets/s, CSVs in WiFall's format so `build_wifall_dataset.py` works.
 - Same five activities (fall, jump, sit, stand, walk) × fan off / low / medium / high, several people, fixed positions. Mattress for falls; written consent from everyone recorded.
-- To build: step-by-step flashing guide for Windows + a Python recording script (countdown, labels, saves CSV) in `hardware/`.
+- Firmware, the Windows flashing guide and a timed serial diagnostic tool are now in [hardware/](../hardware/README.md). See the [4 December handoff](../hardware/SESSION_LOG_2026-12-04.md). Next: verify longer capture stability/rate and WiFall subcarrier compatibility, then implement a labelled trial recorder with countdown and CSV output.
 
 ## Rules for every rerun
 - Change **one** thing, give it a **new `RUN_NAME`**, log it in `docs/EXPERIMENT_LOG.md`.

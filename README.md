@@ -148,7 +148,7 @@ FanSense/
 │   ├── FanSense_Literature_Survey_and_Research_Gap_Analysis.pdf
 │   └── progress_cnn_cnnlstm.md       ← 5-class history (superseded)
 │
-├── hardware/
+├── hardware/                     ← ESP32-S3 firmware, serial tools and setup guide
 │
 ├── notebooks/
 │   ├── 01_dataset_exploration.ipynb
@@ -355,6 +355,11 @@ Full details for every run are in [docs/EXPERIMENT_LOG.md](docs/EXPERIMENT_LOG.m
 ---
 
 ## Development Environment
+
+For ESP32-S3 firmware, live packets and timed captures, see
+[hardware/README.md](hardware/README.md). The full 4 December session record is in
+[docs/log_session_4th_Dec.md](docs/log_session_4th_Dec.md), with a focused
+[hardware handoff](hardware/SESSION_LOG_2026-12-04.md).
 
 Each team member trains their assigned model locally (VS Code + a `.venv`) or in Google Colab.
 

@@ -255,3 +255,10 @@ desktop.ini
 # Python cache
 __pycache__/
 *.pyc
+
+esp-csi/
+
+# Local ESP-IDF configuration contains router credentials.
+hardware/firmware/**/sdkconfig
+hardware/firmware/**/sdkconfig.old
+hardware/firmware/**/managed_components/
