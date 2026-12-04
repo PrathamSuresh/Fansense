@@ -1,5 +1,17 @@
 ﻿# FanSense CSI data collection
 
+## Update: 4 December 2026
+
+Firmware and laptop capture tools are now under [hardware/](../hardware/README.md).
+HT-LTF and promiscuous mode are enabled. The saved 60-second capture after enabling
+promiscuous mode contains 337 CSI rows, with samples in every five-second interval;
+the user also reported continuous live output. Long-duration stability and the
+intended 100-row/s rate remain unverified. HT payloads are now typically 256 values;
+conversion to the pipeline's 104-value input still needs validation. See the
+[4 December session log](../hardware/SESSION_LOG_2026-12-04.md).
+
+The sections below preserve the 3 December baseline and collection plan.
+
 ## How one sample reaches the laptop
 
 One ESP32-S3 connects to the home router on 2.4 GHz and pings its gateway. The router transmits Wi-Fi frames back over the air. On the ESP32, the CSI callback receives channel measurements for eligible frames and checks the source address against the connected access point. Each accepted measurement is printed over USB serial as one line beginning with `CSI_DATA,`. A long row can wrap across several lines on screen. Count complete CSI rows when measuring sample rate. A green `PING: router replied` message records a successful ping and carries no CSI values.
@@ -24,4 +36,7 @@ The preprocessing guide describes a participant folder beginning with `ID`, an a
 
 The observed firmware rows reported a 128-value CSI payload. The WiFall pipeline expects 104 values representing 52 complex subcarriers. Verify the subcarrier selection and ordering against a WiFall sample before writing the recorder. Test a short capture with the unchanged preprocessing script and measure actual CSI rows per second from packet timestamps. Both compatibility and sustained capture remain open.
 
-**Next session:** Inspect `.htltf_en` inside `wifi_csi_init()` in `main\app_main.c` and note its current value before editing. See the [3 December session log](log_session_3rd_Dec.md) for the diagnostic history and the [WiFall dataset guide](BUILD_WIFALL_DATASET_GUIDE.md) for the preprocessing layout.
+**Next session:** Measure a longer capture and validate subcarrier conversion
+before labelled recording. See the [4 December handoff](../hardware/SESSION_LOG_2026-12-04.md),
+the [3 December log](log_session_3rd_Dec.md) for earlier history, and the
+[WiFall dataset guide](BUILD_WIFALL_DATASET_GUIDE.md) for the preprocessing layout.

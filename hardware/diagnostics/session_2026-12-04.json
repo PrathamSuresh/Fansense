@@ -1,0 +1,153 @@
+﻿{
+    "date":  "2026-12-04",
+    "timezone":  "Asia/Calcutta",
+    "note":  "Compact summaries from local captures. Raw logs remain in ignored root logs/. Captures may include resets; IDs can restart.",
+    "captures":  [
+                     {
+                         "capture_file":  "csi_diagnostic_20261204_130906.json",
+                         "duration_seconds":  45.06,
+                         "counts":  {
+                                        "lines":  450,
+                                        "ping_replies":  450
+                                    },
+                         "first_csi_id":  null,
+                         "last_csi_id":  null,
+                         "csi_rows_per_5_seconds":  [
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0
+                                                    ]
+                     },
+                     {
+                         "capture_file":  "csi_diagnostic_20261204_131215.json",
+                         "duration_seconds":  60.11,
+                         "counts":  {
+                                        "lines":  600,
+                                        "ping_replies":  600
+                                    },
+                         "first_csi_id":  null,
+                         "last_csi_id":  null,
+                         "csi_rows_per_5_seconds":  [
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0
+                                                    ]
+                     },
+                     {
+                         "capture_file":  "csi_diagnostic_20261204_131347.json",
+                         "duration_seconds":  60.09,
+                         "counts":  {
+                                        "lines":  834,
+                                        "ping_replies":  311
+                                    },
+                         "first_csi_id":  null,
+                         "last_csi_id":  null,
+                         "csi_rows_per_5_seconds":  [
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0
+                                                    ]
+                     },
+                     {
+                         "capture_file":  "csi_diagnostic_20261204_131724.json",
+                         "duration_seconds":  60.03,
+                         "counts":  {
+                                        "lines":  610,
+                                        "ping_replies":  504,
+                                        "csi_rows":  7
+                                    },
+                         "first_csi_id":  0,
+                         "last_csi_id":  6,
+                         "csi_rows_per_5_seconds":  [
+                                                        0,
+                                                        0,
+                                                        1,
+                                                        6,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0
+                                                    ]
+                     },
+                     {
+                         "capture_file":  "csi_diagnostic_20261204_132647.json",
+                         "duration_seconds":  60.05,
+                         "counts":  {
+                                        "lines":  648,
+                                        "ping_replies":  543,
+                                        "csi_rows":  7
+                                    },
+                         "first_csi_id":  0,
+                         "last_csi_id":  6,
+                         "csi_rows_per_5_seconds":  [
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        7,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0
+                                                    ]
+                     },
+                     {
+                         "capture_file":  "csi_diagnostic_20261204_133217.json",
+                         "duration_seconds":  60.09,
+                         "counts":  {
+                                        "lines":  973,
+                                        "ping_replies":  523,
+                                        "csi_rows":  337,
+                                        "filter_log_messages":  11,
+                                        "unparsed_csi_rows":  1
+                                    },
+                         "first_csi_id":  53,
+                         "last_csi_id":  333,
+                         "csi_rows_per_5_seconds":  [
+                                                        1,
+                                                        2,
+                                                        10,
+                                                        30,
+                                                        75,
+                                                        48,
+                                                        69,
+                                                        27,
+                                                        8,
+                                                        9,
+                                                        51,
+                                                        7
+                                                    ]
+                     }
+                 ]
+}
