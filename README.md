@@ -181,7 +181,9 @@ FanSense/
 │   │
 │   │   # Models from the WiFall authors' work
 │   ├── 22_resnet18.ipynb                              ← ResNet-18 (from scratch)
-│   └── 23_csi_bert2_finetune.ipynb                    ← CSI-BERT2 (pretrained, fine-tuned)
+│   ├── 23_csi_bert2_finetune.ipynb                    ← CSI-BERT2 (pretrained, fine-tuned)
+│   ├── 24_csi_bert2_improved.ipynb                    ← CSI-BERT2: ESP-Fi stage, frozen-head warm-up, low lr, augmentation
+│   └── 25_threshold_ensemble.ipynb                    ← thresholds + ensembles of trained models (no retraining)
 │
 ├── results/                      ← results/<MODEL>/<run>/: metrics, predictions, history
 │
@@ -197,7 +199,8 @@ FanSense/
 │   │
 │   ├── evaluation/
 │   │   ├── benchmark.py
-│   │   └── evaluate_model.py
+│   │   ├── evaluate_model.py
+│   │   └── threshold_ensemble.py   ← threshold tuning + ensembles (chosen on validation)
 │   │
 │   ├── models/
 │   │   ├── cnn.py
@@ -301,7 +304,12 @@ produced them is not in the repository yet.
 
 ## Results (WiFall held-out test, 2 unseen people, 231 windows)
 
-**Two front-runners so far:**
+**Best result so far: an ensemble** (notebook `25`): average the fall probabilities of CSI-BERT2 (weight 0.6),
+LSTM (0.2) and LSTM multi-source TL (0.2), and call it a fall at ≥ 0.60. Weights and threshold were chosen on the
+validation people only; test was scored once: **accuracy 0.835**, fall recall 0.860, fall precision **0.832**,
+fall F1 **0.846**, false alarm rate **0.191** (104 of 121 falls caught, 21 of 110 non-falls flagged).
+
+**Best single models:**
 
 - **CSI-BERT2 `binary_run1`** (notebook `23`, pretrained and fine-tuned): the best balance. Fall F1 **0.825**,
   fall precision **0.779**, accuracy **0.805** and the fewest false alarms (**0.273**), with fall recall 0.876.
@@ -313,7 +321,8 @@ on WiFall among other data, so it may have seen the test people's CSI (without l
 
 | Model | Run | Fall recall | Fall precision | Fall F1 | False alarm rate | Accuracy |
 |---|---|---:|---:|---:|---:|---:|
-| **CSI-BERT2 (pretrained)** | **binary_run1** | 0.876 | **0.779** | **0.825** | **0.273** | **0.805** |
+| **Ensemble** (CSI-BERT2 + LSTM + LSTM multi-src TL, threshold 0.60) | threshold_ensemble_run1 | 0.860 | **0.832** | **0.846** | **0.191** | **0.835** |
+| CSI-BERT2 (pretrained) | binary_run1 | 0.876 | 0.779 | 0.825 | 0.273 | 0.805 |
 | **CNN-LSTM** | **binary_run1 (baseline)** | **0.917** | 0.725 | 0.810 | 0.382 | 0.775 |
 | CNN-LSTM | tl_multisource_to_wifall_run1 | 0.843 | 0.750 | 0.794 | 0.309 | 0.771 |
 | CNN-LSTM | tl_espfi_to_wifall_run1 | 0.868 | 0.719 | 0.787 | 0.373 | 0.753 |
@@ -329,7 +338,9 @@ on WiFall among other data, so it may have seen the test people's CSI (without l
 
 What this shows so far:
 
-- Pretrained CSI-BERT2 gives the best overall balance; the small CNN-LSTM trained only on WiFall still catches
+- Combining models helps: the validation-chosen ensemble beats every single model on accuracy, F1 and false alarms.
+  Changing the threshold of a single model did not help on test.
+- Pretrained CSI-BERT2 gives the best single-model balance; the small CNN-LSTM trained only on WiFall still catches
   the most falls.
 - A big model trained from scratch doesn't help: ResNet-18 (11.2M parameters) overfits after 3 epochs and is the
   weakest model, with only 6 training people.
@@ -393,7 +404,8 @@ Completed:
 - CNN and LSTM binary fall detectors (fall recall 0.89 and 0.88).
 - ESP-Fi HAR and CSI-HAR dataset builders, plus a combined multi-source pretraining set.
 - Transfer learning for all three models: ESP-Fi pretraining (notebooks 10–15) and multi-source pretraining (notebooks 16–21).
-- ResNet-18 and pretrained CSI-BERT2 on WiFall (notebooks 22 and 23); CSI-BERT2 has the best balance so far.
+- ResNet-18 and pretrained CSI-BERT2 on WiFall (notebooks 22 and 23); CSI-BERT2 has the best single-model balance.
+- Threshold tuning and ensembles (notebook 25): best ensemble reaches 0.835 test accuracy.
 - Zero-shot tests on CSI-HAR.
 
 In progress:
@@ -401,7 +413,7 @@ In progress:
 - Three-model comparison write-up.
 - Reducing false alarms from sitting down (e.g. longer windows, multi-source pretraining).
 - Leave-one-person-out evaluation.
-- CSI-BERT2 reruns (lower learning rates, frozen encoder at first, without pretraining) and 2–3 seed reruns of the best models.
+- Improved CSI-BERT2 fine-tuning (notebook 24: ESP-Fi stage, frozen-head warm-up, lower learning rates, augmentation), then ablations and 2–3 seed reruns.
 
 Results for every run are in [docs/EXPERIMENT_LOG.md](docs/EXPERIMENT_LOG.md).
 

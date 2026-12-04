@@ -8,12 +8,15 @@ Results for every run are in `docs/EXPERIMENT_LOG.md`. What happened on 2–3 De
 - **ResNet-18 `binary_run1`**: weakest. Fall recall 0.802, F1 0.764, false alarm rate 0.327. Overfits after epoch 3.
 - Sitting down is the main source of false alarms for every model.
 
-## 1. Choose a decision threshold on validation (all models)
-- Checkpoints are picked by **lowest validation loss**, which is correct. Do **not** pick a later epoch just because fall recall is higher: when recall rises while val loss and precision fall, the model is overfitting and drifting towards calling everything a fall.
-- To trade recall against false alarms in a controlled way: take each model's best checkpoint and change the threshold for calling a fall (e.g. 40% confidence instead of 50%). Pick it on the **validation** set (e.g. highest fall recall with false alarm rate under a limit), then report the test score once at that threshold.
-- Write it as a new notebook or function, not by changing `train_model.py`.
+## 1. Thresholds and ensembles: done (3 Dec, notebook 25)
+- Single-model thresholds chosen on validation didn't carry over to test.
+- **Best:** ensemble CSI-BERT2 0.6 + LSTM 0.2 + LSTM multi-source TL 0.2, threshold 0.60 → test accuracy **0.835**, fall F1 0.846, false alarm rate 0.19.
+- Run notebook 25 once on the laptop so its outputs and `results/ENSEMBLE/threshold_ensemble_run1/` are saved, then commit.
 
-## 2. CSI-BERT2 reruns (one change each, new `RUN_NAME` each)
+## 2. Improved CSI-BERT2: notebook 24 (ready to run)
+- Combines: ESP-Fi HAR stage (balanced 4,000-window subset, 3 epochs), frozen-encoder warm-up (3 epochs), encoder lr 1e-5 / head lr 1e-4, augmentation (time shift, noise, masked time steps). ESP-Fi HAR is already built on Pratham's laptop.
+- Afterwards: add it to notebook 25's `CANDIDATES`, and run ablations (one switch off per run).
+- Older ideas for single changes (one per run, new `RUN_NAME` each):
 - **Lower learning rates:** encoder `1e-5`, head `1e-4` (now `1e-4` / `5e-4`), e.g. `binary_lowlr`.
 - **Freeze the encoder at first:** train only the new head for a few epochs, then unfreeze. `CSIBERT2Classifier` already has `freeze_backbone()`; the "unfreeze after N epochs" step needs a small notebook loop or a new off-by-default option.
 - **Does pretraining help?** Notebook 23 with `PRETRAINED = False` (saves as `binary_scratch_run1`).
@@ -29,6 +32,7 @@ Results for every run are in `docs/EXPERIMENT_LOG.md`. What happened on 2–3 De
 - Fix: sort by `p.name.lower()`. Everyone then rebuilds the dataset once.
 
 ## 5. For the report
+- 0.90 accuracy on 2 unseen people would be a big jump from 0.835; don't tune on test to get there.
 - CSI-BERT2 was pretrained on WiFall (among other data), so its encoder may have seen our validation/test people's CSI without labels. Say this whenever it's compared.
 - Bigger models overfit quickly with 6 training people; pretraining helped CSI-BERT2, a from-scratch ResNet-18 did not.
 - Cite WiFall / KNN-MMD, CSI-BERT2, ESP-Fi HAR, CSI-HAR and ResNet (in the README references).

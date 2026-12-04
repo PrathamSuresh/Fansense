@@ -20,7 +20,8 @@ Changes made by the FanSense team:
   inside (evenly spaced packets) and each window is normalised per subcarrier
   over time, as in the authors' pretraining code;
 - added `load_pretrained()` to load the authors' published weights, a dropout
-  layer in the head, and an option to freeze the backbone.
+  layer in the head, an option to freeze the backbone, and optional
+  training-time augmentation (off by default).
 """
 
 from pathlib import Path
@@ -138,10 +139,12 @@ class CSIBERT2Classifier(nn.Module):
         r: int = 4,
         dropout: float = 0.3,
         freeze_backbone: bool = False,
+        augment: bool = False,             # training only: time shift, noise, masked time steps
         **kwargs,
     ):
         super().__init__()
         self.max_len = max_len
+        self.augment = augment
         config = BertConfig(max_position_embeddings=max_len, hidden_size=hs,
                             num_hidden_layers=layers, num_attention_heads=heads,
                             intermediate_size=intermediate_size)
@@ -180,9 +183,21 @@ class CSIBERT2Classifier(nn.Module):
         print(f"Loaded pretrained CSI-BERT2 encoder ({len(state)} tensors) from {path}")
         return self
 
+    def _augment(self, x: torch.Tensor) -> torch.Tensor:
+        # x is already normalised: (batch, time, subcarriers). Training only.
+        b, t, c = x.shape
+        shift = int(torch.randint(-10, 11, (1,)).item())              # time shift up to +/-10 steps
+        x = torch.roll(x, shifts=shift, dims=1)
+        x = x + 0.1 * torch.randn_like(x)                              # small additive noise
+        # Replace ~10% of time steps with random values, like the authors' masked pretraining
+        mask = torch.rand(b, t, 1, device=x.device) < 0.10
+        return torch.where(mask, torch.randn_like(x), x)
+
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         # Per-window, per-subcarrier normalisation over time (as in the authors' pretraining)
         x = (x - x.mean(dim=1, keepdim=True)) / (x.std(dim=1, keepdim=True, unbiased=False) + 1e-8)
+        if self.augment and self.training:
+            x = self._augment(x)
         b, t, _ = x.shape
         # Evenly spaced packet times; the encoder rescales them to 0..max_len itself
         timestamp = torch.arange(t, device=x.device, dtype=torch.float32).unsqueeze(0).expand(b, t)

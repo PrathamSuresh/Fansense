@@ -31,12 +31,15 @@ All numbers here were read from those saved files (or, for the LSTM, from the sa
 | CNN-LSTM | `binary_run1` | **0.92** | 0.73 | 0.81 | 0.38 | 0.77 |
 | CNN-LSTM | `binary_id2cap` (ablation) | 0.73 | 0.73 | 0.73 | 0.30 | 0.71 |
 | ResNet-18 | `binary_run1` | 0.80 | 0.73 | 0.76 | 0.33 | 0.74 |
-| CSI-BERT2 (pretrained) | `binary_run1` | 0.88 | **0.78** | **0.82** | **0.27** | **0.81** |
+| CSI-BERT2 (pretrained) | `binary_run1` | 0.88 | 0.78 | 0.82 | 0.27 | 0.81 |
+| **Ensemble** CSI-BERT2 0.6 + LSTM 0.2 + LSTM multi-src TL 0.2, threshold 0.60 | `threshold_ensemble_run1` | 0.86 | **0.83** | **0.85** | **0.19** | **0.84** |
 | *Always say "fall"* | *baseline* | *1.00* | *0.52* | *0.69* | *1.00* | *0.52* |
 
 **False alarm rate** = share of real not-fall windows predicted as fall.
 
-**Two front-runners (3 Dec):** the CNN-LSTM catches the most falls (111 of 121), while CSI-BERT2 has the best balance (highest fall F1 and accuracy, fewest false alarms: 30 of 110 against 42) but misses 5 more falls. CSI-BERT2's encoder was pretrained on WiFall among other data, so it may have seen the test people's CSI (without labels); see B1.
+**Best so far (3 Dec): an ensemble** of CSI-BERT2 + LSTM + LSTM multi-source TL (section 9): accuracy 0.835, fall F1 0.846, false alarm rate 0.19.
+
+**Two front-runner single models (3 Dec):** the CNN-LSTM catches the most falls (111 of 121), while CSI-BERT2 has the best balance (highest fall F1 and accuracy, fewest false alarms: 30 of 110 against 42) but misses 5 more falls. CSI-BERT2's encoder was pretrained on WiFall among other data, so it may have seen the test people's CSI (without labels); see B1.
 
 Transfer-learning runs (pretrain on ESP-Fi HAR / multi-source, then fine-tune on WiFall) are summarised in section 8.
 
@@ -60,6 +63,7 @@ The last column re-scores each 5-class model as a fall detector (any non-fall pr
 | D2 | 29 Nov | Switch from **5-class to binary** fall detection | FanSense is a fall alarm. 5-class accuracy (~0.42) was dragged down by sit/stand/jump/walk confusion, which a fall alarm doesn't need | CNN-LSTM fall F1 0.58 → 0.81 (CL2 → CL3) |
 | D3 | 29 Nov | Keep **all of ID2** in training (`--id2-mode all`) | Capping ID2 to 32 recordings didn't improve validation and lost many falls on test; sit-vs-fall confusion stayed the same | CL4 vs CL3 |
 | D4 | 2 Dec | **Every run gets a new `RUN_NAME`**; notebooks 07–09 moved to `binary_run2` and test the run they just trained (`BEST_RUN = RUN_NAME`) | A reused run name overwrote CL3's results and checkpoint in the transfer-learning commit (d8f9c56); restored from f88a595 | git history, 2 Dec |
+| D5 | 3 Dec | CL3's **checkpoint** restored too (only its results had been restored on 2 Dec); it reproduces CL3 exactly (111/121, 42/110) | The weaker overwritten checkpoint was still on disk, so results and model didn't match | `git show f88a595:checkpoints/CNN_LSTM/best_model_binary_run1.pth` |
 
 ---
 
@@ -237,18 +241,33 @@ Pretrain on other Wi-Fi CSI datasets (all mapped to fall / not fall, split by pe
 
 ---
 
-## 9. Open questions / next experiments
+## 9. Thresholds and ensembles (no retraining) · notebook `25_threshold_ensemble.ipynb`, `src/evaluation/threshold_ensemble.py`
+
+**Method:** take the saved best checkpoints of 7 models (CNN, LSTM, CNN-LSTM, ResNet-18, CSI-BERT2, LSTM and CNN-LSTM multi-source TL), compute P(fall) for every validation and test window, then (a) choose a threshold per model and (b) search all pairs and triples of models, ensemble weights (steps of 0.1) and threshold (0.20–0.80). **Everything is chosen on validation accuracy; test is scored once.**
+
+### E1 · `threshold_ensemble_run1`
+- **Single models, threshold chosen on validation:** didn't help on test. CSI-BERT2 0.65 → test accuracy 0.801 (vs 0.805 at 0.5; fewer false alarms 23 vs 30 but 8 more falls missed). CNN-LSTM 0.30 → 0.745 (vs 0.775). With 2 validation people, a threshold tuned to them doesn't carry over.
+- **Best ensemble on validation:** CSI-BERT2 0.6 + LSTM 0.2 + LSTM multi-source TL 0.2, threshold 0.60 (val accuracy 0.883).
+- **Test:** accuracy **0.835** · fall recall 0.860 · fall precision **0.832** · fall F1 **0.846** · false alarm rate **0.191**. 104 of 121 falls caught (17 missed), 21 of 110 non-falls flagged.
+- **Compared with the best single model (CSI-BERT2):** +3 points accuracy, 9 fewer false alarms (21 vs 30), 2 more falls missed.
+- **Caveat:** many combinations were searched on only 230 validation windows, so the choice itself may be a little lucky. The next 7 ensembles by validation all score 0.81–0.83 on test, so the gain over single models looks real.
+- **Files:** `results/ENSEMBLE/threshold_ensemble_run1/` (`single_models.csv`, `ensembles.csv`), written when notebook 25 is run.
+
+---
+
+## 10. Open questions / next experiments
 
 | Idea | Why | Status |
 |---|---|---|
 | CNN and LSTM binary runs (C4, L2) | Complete the model comparison | done (3 Dec) |
 | ResNet-18 and CSI-BERT2 (R1, B1) | Two models from the WiFall authors' work | done (3 Dec) |
-| CSI-BERT2 reruns: lower lr (encoder 1e-5, head 1e-4); freeze encoder for the first epochs | It overfits fast (train accuracy 1.00) | not started |
+| CSI-BERT2 ablations: turn off one of notebook 24's switches per run | Which of the four changes actually helps (for the paper) | after notebook 24 |
 | CSI-BERT2 with `PRETRAINED = False` | Does pretraining actually help, given the WiFall-in-pretraining caveat? | not started |
 | Seed reruns (2–3 seeds) of CNN-LSTM, LSTM multi-source TL and CSI-BERT2 | Test is 2 people; check the ranking isn't luck, report mean ± spread | not started |
 | **Window order differs between Windows and macOS** | `load_wifall.py` sorts folder paths; Windows sorts case-insensitively, macOS doesn't, so the folder `Jump` comes first on a Mac. Same windows, different order: scores are fine, but `predictions.csv` rows only line up with `window_metadata_*.csv` built on the same OS. Fix: sort by `name.lower()` | not started |
 | Longer windows (e.g. 200 packets ≈ 2.4 s) | A 1.2 s window may not show how the movement *ends* (on the floor vs in a chair), which is what separates a fall from sitting down | not started |
-| Choose the decision threshold on validation | Trade fall recall against false alarms in a controlled way, on each model's best checkpoint (don't pick later, overfitted epochs) | not started |
+| Choose the decision threshold on validation | Trade fall recall against false alarms in a controlled way | done (E1): single-model thresholds didn't carry over to test; ensembles did help |
+| Improved CSI-BERT2 (notebook 24): ESP-Fi stage + frozen-head warm-up + lr 1e-5/1e-4 + augmentation | Fix B1's fast overfitting; then add it to notebook 25's ensemble | ready to run |
 | Leave-one-person-out evaluation (10 folds) | Test is only 2 people, and ID4 and ID8 behave very differently | not started |
 | Same training setup for the LSTM | It uses AdamW 1e-3, patience 12 and sqrt class weights, unlike the other two | to discuss |
 | Fix `src/evaluation/benchmark.py` | It reads `results/<MODEL>/metrics.csv`, but runs save to `results/<MODEL>/<run>/` | not started |
