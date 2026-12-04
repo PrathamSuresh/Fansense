@@ -14,7 +14,7 @@
 
 FanSense is a contactless human activity recognition and fall detection system that uses Wi-Fi Channel State Information (CSI) to identify human activities without requiring cameras or wearable devices.
 
-The system measures how Wi-Fi signals change as people move. Our current hardware setup is one ESP32-S3 receiver and a 2.4 GHz home router as the transmitter (the original plan used two ESP32 boards); see [Phase 3](#phase-3-own-hardware-data-collection-esp32-s3). Changes in received CSI measurements caused by human movement are processed using signal-processing and machine-learning techniques to recognise activities and detect potential falls.
+The system measures how Wi-Fi signals change as people move. The hardware setup is one ESP32-S3 receiver and a 2.4 GHz home router as the transmitter; see [Phase 3](#phase-3-own-hardware-data-collection-esp32-s3). Changes in received CSI measurements caused by human movement are processed using signal-processing and machine-learning techniques to recognise activities and detect potential falls.
 
 Our research also investigates the effect of environmental interference, particularly ceiling fans, on Wi-Fi CSI-based activity recognition.
 
@@ -130,37 +130,53 @@ Google Drive is used for large datasets, model checkpoints and experimental outp
 ```text
 FanSense/
 │
-├── data/
-│   ├── external_datasets/
-│   ├── processed/
-│   └── raw/
+├── README.md
+├── requirements.txt                  ← Python packages for the ML pipeline
+├── .gitignore
+├── .gitattributes                    ← marks PDFs, images and checkpoints as binary
 │
-├── checkpoints/                  ← trained models, checkpoints/<MODEL>/best_model_<run>.pth
+├── data/                             ← NOT in GitHub (build locally, see Getting Started)
+│   ├── external_datasets/            ← raw WiFall ID0–ID9 (from the DataHub), ESP-Fi HAR, CSI-HAR
+│   ├── processed/                    ← built datasets: WiFall, ESP_Fi_HAR, CSI_HAR, Pretrain_MultiSource
+│   └── raw/                          ← our own recordings (later)
+│
+├── logs/                             ← NOT in GitHub: hardware capture logs (.log + .json)
 │
 ├── docs/
 │   ├── PIPELINE_GUIDE.md             ← start here: how everything connects
 │   ├── BUILD_WIFALL_DATASET_GUIDE.md ← how the dataset build works (incl. --id2-mode)
 │   ├── EXPERIMENT_LOG.md             ← every run, per model, with results and conclusions
-│   ├── NEXT_STEPS.md                 ← what to do next (threshold, reruns, own data)
-│   ├── SESSION_LOG_2026-12-02_03.md  ← what was done on 2–3 Dec (models)
+│   ├── NEXT_STEPS.md                 ← what to do next
+│   ├── CSI_DATA_COLLECTION.md        ← own-data collection plan and trial procedure
+│   ├── SESSION_LOG_2026-12-02_03.md  ← 2–3 Dec: transfer-learning pull, ResNet-18, CSI-BERT2
 │   ├── log_session_3rd_Dec.md        ← 3 Dec: first ESP32-S3 setup and CSI troubleshooting
+│   ├── FanSense-session-2026-12-03.docx ← 3 Dec session write-up (Word)
 │   ├── log_session_4th_Dec.md        ← 4 Dec: hardware session (promiscuous mode fix, repo organisation)
 │   ├── SESSION_LOG_2026-12-04_05.md  ← 4–5 Dec night: ensemble verified, improved CSI-BERT2 run
-│   ├── CSI_DATA_COLLECTION.md        ← own-data collection plan and trial procedure
 │   ├── TEAM_HANDBOOK.md
 │   ├── LLM_CONTEXT.md                ← paste into ChatGPT/Claude for help
 │   ├── FanSense_Literature_Survey_and_Research_Gap_Analysis.pdf
 │   └── progress_cnn_cnnlstm.md       ← 5-class history (superseded)
 │
-├── hardware/                     ← ESP32-S3 firmware, serial tools and setup guide
+├── hardware/                         ← ESP32-S3 firmware, serial tools and setup guide
 │   ├── README.md                     ← how to build/flash, view packets and save a timed capture
 │   ├── SESSION_LOG_2026-12-04.md     ← hardware troubleshooting results (4 Dec)
 │   ├── esp_idf_shell.cmd             ← opens a working ESP-IDF shell on Windows
 │   ├── requirements.txt              ← pyserial for the laptop capture tool
-│   ├── firmware/esp32s3_csi/         ← board firmware (C), no router credentials stored
-│   ├── tools/diagnose_csi_serial.py  ← timed serial capture → logs/ (.log + .json summary)
-│   ├── diagnostics/                  ← compact capture evidence (session_2026-12-04.json)
-│   └── data_collection/              ← (empty) for the labelled-trial recorder
+│   ├── firmware/esp32s3_csi/         ← board firmware (C, ESP-IDF 5.5.6), no router credentials stored
+│   │   ├── CMakeLists.txt
+│   │   ├── sdkconfig.defaults        ← safe default settings (credentials go in via menuconfig)
+│   │   ├── dependencies.lock         ← exact component versions
+│   │   ├── LICENSE                   ← Espressif ESP-CSI license (Apache 2.0)
+│   │   └── main/
+│   │       ├── app_main.c            ← the firmware: Wi-Fi connect, pings, CSI callback
+│   │       ├── CMakeLists.txt
+│   │       └── idf_component.yml
+│   ├── tools/
+│   │   └── diagnose_csi_serial.py    ← timed serial capture → logs/ (.log + .json summary)
+│   ├── diagnostics/
+│   │   └── session_2026-12-04.json   ← compact evidence from the 4 Dec captures
+│   └── data_collection/              ← placeholder for the labelled-trial recorder (not written yet)
 │
 ├── notebooks/
 │   ├── 01_dataset_exploration.ipynb
@@ -197,7 +213,20 @@ FanSense/
 │   ├── 24_csi_bert2_improved.ipynb                    ← CSI-BERT2: ESP-Fi stage, frozen-head warm-up, low lr, augmentation
 │   └── 25_threshold_ensemble.ipynb                    ← thresholds + ensembles of trained models (no retraining)
 │
-├── results/                      ← results/<MODEL>/<run>/: metrics, predictions, history
+├── checkpoints/                      ← trained models: checkpoints/<MODEL>/best_model_<run>.pth
+│   ├── CNN/
+│   ├── LSTM/
+│   ├── CNN_LSTM/
+│   ├── ResNet18/
+│   └── CSI_BERT2/
+│
+├── results/                          ← results/<MODEL>/<run>/: metrics, predictions, history, confusion matrix
+│   ├── CNN/  LSTM/  CNN_LSTM/        ← baselines (binary_run1, old 5-class runs) + pretraining and TL runs
+│   ├── ResNet18/                     ← binary_run1
+│   ├── CSI_BERT2/                    ← binary_run1, improved_run1 (+ its espfi_stage / warmup stages)
+│   ├── ENSEMBLE/                     ← threshold_ensemble_run1 (single_models.csv, ensembles.csv)
+│   ├── CNN_TL/  LSTM_TL/  CNNLSTM_TL/              ← zero-shot tests on CSI-HAR (TL models)
+│   └── CNN_WiFall/  LSTM_WiFall/  CNNLSTM_WiFall/  ← zero-shot tests on CSI-HAR (WiFall-only models)
 │
 ├── src/
 │   ├── build_wifall_dataset.py       ← builds data/processed/WiFall from the raw data
@@ -212,14 +241,14 @@ FanSense/
 │   ├── evaluation/
 │   │   ├── benchmark.py
 │   │   ├── evaluate_model.py
-│   │   └── threshold_ensemble.py   ← threshold tuning + ensembles (chosen on validation)
+│   │   └── threshold_ensemble.py     ← threshold tuning + ensembles (chosen on validation)
 │   │
 │   ├── models/
 │   │   ├── cnn.py
 │   │   ├── lstm.py
 │   │   ├── cnn_lstm.py
-│   │   ├── resnet.py         ← ResNet-18 (our implementation)
-│   │   └── csi_bert2.py      ← CSI-BERT2 wrapper (Apache 2.0, adapted from the authors' code)
+│   │   ├── resnet.py                 ← ResNet-18 (our implementation)
+│   │   └── csi_bert2.py              ← CSI-BERT2 wrapper (Apache 2.0, adapted from the authors' code)
 │   │
 │   ├── preprocessing/
 │   │   ├── decode_csi.py
@@ -229,13 +258,11 @@ FanSense/
 │   │   └── pipeline.py
 │   │
 │   └── training/
-│       └── train_model.py
+│       └── train_model.py            ← shared training loop (best checkpoint = lowest val loss)
 │
-├── tests/
-│
-├── requirements.txt
-├── .gitignore
-└── README.md
+└── tests/
+    ├── test_smoke_shapes.py          ← shape check with synthetic data (window = 100 × 52)
+    └── test_zero_leakage_pipeline.py ← no person in two splits; normalisation uses training data only
 ```
 
 *Datasets (`data/`) are not in GitHub; the raw WiFall data is on the shared DataHub and everyone builds the processed data locally. Trained checkpoints and results **are** committed (most checkpoints are under 1 MB; ResNet-18 is 45 MB and CSI-BERT2 22 MB).*
