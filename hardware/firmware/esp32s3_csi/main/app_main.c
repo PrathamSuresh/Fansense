@@ -17,8 +17,10 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/event_groups.h"
+#include "freertos/queue.h"
 
 #include "nvs_flash.h"
+#include "esp_system.h"
 
 #include "esp_mac.h"
 #include "rom/ets_sys.h"
@@ -33,9 +35,11 @@
 #include "ping/ping_sock.h"
 
 #include "protocol_examples_common.h"
-#include "esp_csi_gain_ctrl.h"
+#include "wifi_link.h"
+#include "driver/uart.h"
+#include "driver/uart_vfs.h"
 
-#define CONFIG_SEND_FREQUENCY      10
+#define CONFIG_SEND_FREQUENCY      100
 #if CONFIG_IDF_TARGET_ESP32C5 || CONFIG_IDF_TARGET_ESP32C61
 #define CSI_FORCE_LLTF                      0
 #endif
@@ -51,6 +55,154 @@
 
 static const char *TAG = "csi_recv_router";
 
+#define CSI_MAX_VALUES 128
+typedef struct {
+    wifi_pkt_rx_ctrl_t rx;
+    uint8_t mac[6];
+    uint16_t len;
+    bool first_word_invalid;
+    unsigned id;
+    int8_t values[CSI_MAX_VALUES];
+} queued_csi_t;
+static QueueHandle_t s_csi_queue;
+static unsigned s_queue_dropped;
+static unsigned s_ping_replies;
+static unsigned s_ping_timeouts;
+static unsigned s_udp_received;
+
+static unsigned append_csi_integer(char *destination, int value)
+{
+    unsigned used = 0;
+    if (value < 0) {
+        destination[used++] = '-';
+        value = -value;
+    }
+    char reversed[6];
+    unsigned digits = 0;
+    do {
+        reversed[digits++] = '0' + value % 10;
+        value /= 10;
+    } while (value);
+    while (digits) {
+        destination[used++] = reversed[--digits];
+    }
+    return used;
+}
+
+static void csi_output_task(void *arg)
+{
+    (void)arg;
+    static queued_csi_t sample;
+    static char line[4096];
+    puts("type,id,mac,rssi,rate,sig_mode,mcs,bandwidth,smoothing,not_sounding,aggregation,stbc,fec_coding,sgi,noise_floor,ampdu_cnt,channel,secondary_channel,local_timestamp,ant,sig_len,rx_format,len,first_word,data");
+    for (;;) {
+        if (xQueueReceive(s_csi_queue, &sample, portMAX_DELAY) != pdTRUE) {
+            continue;
+        }
+        const wifi_pkt_rx_ctrl_t *rx = &sample.rx;
+        int used = snprintf(line, sizeof(line),
+            "CSI_DATA,%u," MACSTR ",%d,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%d,%u,%u,%u,%u,%u,%u,%u,%u,%u,\"[",
+            sample.id, MAC2STR(sample.mac), rx->rssi, rx->rate, rx->sig_mode,
+            rx->mcs, rx->cwb, rx->smoothing, rx->not_sounding, rx->aggregation,
+            rx->stbc, rx->fec_coding, rx->sgi, rx->noise_floor, rx->ampdu_cnt,
+            rx->channel, rx->secondary_channel, rx->timestamp, rx->ant,
+            rx->sig_len, rx->sig_mode, sample.len, sample.first_word_invalid);
+        bool overflow = used < 0 || used >= sizeof(line);
+        for (unsigned i = 0; i < sample.len && !overflow; ++i) {
+            if (used + 8 >= sizeof(line)) {
+                overflow = true;
+            } else {
+                if (i) {
+                    line[used++] = ',';
+                }
+                used += append_csi_integer(line + used, (int)sample.values[i]);
+            }
+        }
+        if (overflow || used + 4 >= sizeof(line)) {
+            __atomic_fetch_add(&s_queue_dropped, 1, __ATOMIC_RELAXED);
+            continue;
+        }
+        memcpy(line + used, "]\"\n", 3);
+        /* One stdio write outside the Wi-Fi callback prevents interleaved rows. */
+        flockfile(stdout);
+        fwrite(line, 1, used + 3, stdout);
+        funlockfile(stdout);
+        vTaskDelay(1);  /* Service idle/watchdog tasks even during sustained bursts. */
+    }
+}
+
+#if CONFIG_IDF_TARGET_ESP32S3
+/* Count radio frames without logging or copying their payload in the callback.
+ * CSI counters include all AP CSI; radio counters below select AP->STA unicast
+ * data frames. These are diagnostic populations, not one-to-one ping matches.
+ */
+typedef struct {
+    uint32_t ap_to_sta;
+    uint32_t cck;
+    uint32_t ofdm;
+    uint32_t ht;
+    uint32_t csi_ap;
+    uint32_t csi_other;
+    uint32_t csi_selected;
+} radio_diagnostics_t;
+
+static radio_diagnostics_t s_radio_diagnostics;
+static portMUX_TYPE s_radio_lock = portMUX_INITIALIZER_UNLOCKED;
+static uint8_t s_diagnostic_ap[6];
+static uint8_t s_diagnostic_sta[6];
+
+static void wifi_radio_rx_cb(void *buf, wifi_promiscuous_pkt_type_t type)
+{
+    if (!buf || type != WIFI_PKT_DATA) {
+        return;
+    }
+    const wifi_promiscuous_pkt_t *packet = buf;
+    if (packet->rx_ctrl.rx_state != 0 || packet->rx_ctrl.sig_len < 24) {
+        return;
+    }
+    /* IEEE 802.11 address 1 is receiver; address 2 is transmitter. */
+    if (memcmp(packet->payload + 4, s_diagnostic_sta, 6) ||
+        memcmp(packet->payload + 10, s_diagnostic_ap, 6)) {
+        return;
+    }
+    portENTER_CRITICAL(&s_radio_lock);
+    ++s_radio_diagnostics.ap_to_sta;
+    if (packet->rx_ctrl.sig_mode != 0) {
+        ++s_radio_diagnostics.ht;
+    } else if (packet->rx_ctrl.rate <= WIFI_PHY_RATE_11M_S) {
+        ++s_radio_diagnostics.cck;
+    } else {
+        ++s_radio_diagnostics.ofdm;
+    }
+    portEXIT_CRITICAL(&s_radio_lock);
+}
+
+static void wifi_radio_diagnostics_task(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(5000));
+        portENTER_CRITICAL(&s_radio_lock);
+        radio_diagnostics_t counts = s_radio_diagnostics;
+        memset(&s_radio_diagnostics, 0, sizeof(s_radio_diagnostics));
+        portEXIT_CRITICAL(&s_radio_lock);
+        ESP_LOGI(TAG, "CSI_RX_DIAG window_ms=5000 ap_to_sta=%u cck=%u ofdm=%u ht=%u csi_ap=%u csi_other=%u csi_selected=%u queue_dropped=%u ping_replies=%u ping_timeouts=%u",
+                 (unsigned)counts.ap_to_sta, (unsigned)counts.cck,
+                 (unsigned)counts.ofdm, (unsigned)counts.ht,
+                 (unsigned)counts.csi_ap, (unsigned)counts.csi_other,
+                 (unsigned)counts.csi_selected,
+                 __atomic_load_n(&s_queue_dropped, __ATOMIC_RELAXED),
+                 __atomic_exchange_n(&s_ping_replies, 0, __ATOMIC_RELAXED),
+                 __atomic_exchange_n(&s_ping_timeouts, 0, __ATOMIC_RELAXED));
+        esp_netif_ip_info_t address;
+        if (esp_netif_get_ip_info(esp_netif_get_handle_from_ifkey("WIFI_STA_DEF"), &address) == ESP_OK) {
+            ESP_LOGI(TAG, "CSI_LINK ip=" IPSTR " udp_port=5555 udp_received=%u",
+                     IP2STR(&address.ip), __atomic_exchange_n(&s_udp_received, 0, __ATOMIC_RELAXED));
+        }
+    }
+}
+#endif
+
 static void wifi_csi_rx_cb(void *ctx, wifi_csi_info_t *info)
 {
     if (!info || !info->buf) {
@@ -58,80 +210,57 @@ static void wifi_csi_rx_cb(void *ctx, wifi_csi_info_t *info)
         return;
     }
 
-    if (memcmp(info->mac, ctx, 6)) {
-        static unsigned skipped = 0;
-        ++skipped;
-        if (skipped == 1 || skipped % 50 == 0) {
-            ESP_LOGI(TAG, "CSI filter skipped %u samples", skipped);
-        }
+    const bool matches_ap = memcmp(info->mac, ctx, 6) == 0;
+#if CONFIG_IDF_TARGET_ESP32S3
+    portENTER_CRITICAL(&s_radio_lock);
+    if (matches_ap) {
+        ++s_radio_diagnostics.csi_ap;
+    } else {
+        ++s_radio_diagnostics.csi_other;
+    }
+    portEXIT_CRITICAL(&s_radio_lock);
+#endif
+    if (!matches_ap) {
         return;
     }
+#if CONFIG_IDF_TARGET_ESP32S3
+    /* Select this router->receiver link, excluding traffic to other clients.
+     * A source-only filter allowed background AP traffic to overrun serial.
+     */
+    if (memcmp(info->dmac, s_diagnostic_sta, 6)) {
+        return;
+    }
+    portENTER_CRITICAL(&s_radio_lock);
+    ++s_radio_diagnostics.csi_selected;
+    portEXIT_CRITICAL(&s_radio_lock);
+#endif
 
     const wifi_pkt_rx_ctrl_t *rx_ctrl = &info->rx_ctrl;
     static int s_count = 0;
-    float compensate_gain = 1.0f;
-    static uint8_t agc_gain = 0;
-    static int8_t fft_gain = 0;
-#if CONFIG_GAIN_CONTROL
-    static uint8_t agc_gain_baseline = 0;
-    static int8_t fft_gain_baseline = 0;
-    esp_csi_gain_ctrl_get_rx_gain(rx_ctrl, &agc_gain, &fft_gain);
-    if (s_count < 100) {
-        esp_csi_gain_ctrl_record_rx_gain(agc_gain, fft_gain);
-    } else if (s_count == 100) {
-        esp_csi_gain_ctrl_get_rx_gain_baseline(&agc_gain_baseline, &fft_gain_baseline);
-#if CONFIG_FORCE_GAIN
-        esp_csi_gain_ctrl_set_rx_force_gain(agc_gain_baseline, fft_gain_baseline);
-        ESP_LOGI(TAG, "fft_force %d, agc_force %d", fft_gain_baseline, agc_gain_baseline);
-#endif
+    if (info->len > CSI_MAX_VALUES) {
+        __atomic_fetch_add(&s_queue_dropped, 1, __ATOMIC_RELAXED);
+        return;
     }
-    esp_csi_gain_ctrl_get_gain_compensation(&compensate_gain, agc_gain, fft_gain);
-    ESP_LOGD(TAG, "compensate_gain %f, agc_gain %d, fft_gain %d", compensate_gain, agc_gain, fft_gain);
-#endif
-
-#if CONFIG_IDF_TARGET_ESP32C5 || CONFIG_IDF_TARGET_ESP32C6 || CONFIG_IDF_TARGET_ESP32C61
-    if (!s_count) {
-        ESP_LOGI(TAG, "================ CSI RECV ================");
-        ets_printf("type,seq,mac,rssi,rate,noise_floor,fft_gain,agc_gain,channel,local_timestamp,sig_len,rx_format,len,first_word,data\n");
+    queued_csi_t sample = {.rx = *rx_ctrl, .len = info->len,
+                           .first_word_invalid = info->first_word_invalid,
+                           .id = s_count};
+    memcpy(sample.mac, info->mac, sizeof(sample.mac));
+    memcpy(sample.values, info->buf, info->len);
+    if (xQueueSend(s_csi_queue, &sample, 0) != pdTRUE) {
+        __atomic_fetch_add(&s_queue_dropped, 1, __ATOMIC_RELAXED);
     }
-    ets_printf("CSI_DATA,%d," MACSTR ",%d,%d,%d,%d,%d,%d,%d,%d,%d",
-               s_count, MAC2STR(info->mac), rx_ctrl->rssi, rx_ctrl->rate,
-               rx_ctrl->noise_floor, fft_gain, agc_gain, rx_ctrl->channel,
-               rx_ctrl->timestamp, rx_ctrl->sig_len, rx_ctrl->cur_bb_format);
-#else
-    if (!s_count) {
-        ESP_LOGI(TAG, "================ CSI RECV ================");
-        ets_printf("type,id,mac,rssi,rate,sig_mode,mcs,bandwidth,smoothing,not_sounding,aggregation,stbc,fec_coding,sgi,noise_floor,ampdu_cnt,channel,secondary_channel,local_timestamp,ant,sig_len,rx_format,len,first_word,data\n");
-    }
-    ets_printf("CSI_DATA,%d," MACSTR ",%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d",
-               s_count, MAC2STR(info->mac), rx_ctrl->rssi, rx_ctrl->rate, rx_ctrl->sig_mode,
-               rx_ctrl->mcs, rx_ctrl->cwb, rx_ctrl->smoothing, rx_ctrl->not_sounding,
-               rx_ctrl->aggregation, rx_ctrl->stbc, rx_ctrl->fec_coding, rx_ctrl->sgi,
-               rx_ctrl->noise_floor, rx_ctrl->ampdu_cnt, rx_ctrl->channel, rx_ctrl->secondary_channel,
-               rx_ctrl->timestamp, rx_ctrl->ant, rx_ctrl->sig_len, rx_ctrl->sig_mode);
-#endif
-
-#if (CONFIG_IDF_TARGET_ESP32C5 || CONFIG_IDF_TARGET_ESP32C61) && CSI_FORCE_LLTF
-
-    int16_t csi = ((int16_t)(((((uint16_t)info->buf[1]) << 8) | info->buf[0]) << 4) >> 4);
-    ets_printf(",%d,%d,\"[%d", (info->len - 2) / 2, info->first_word_invalid, (int16_t)(compensate_gain * csi));
-    for (int i = 2; i < (info->len - 2); i += 2) {
-        csi = ((int16_t)(((((uint16_t)info->buf[i + 1]) << 8) | info->buf[i]) << 4) >> 4);
-        ets_printf(",%d", (int16_t)(compensate_gain * csi));
-    }
-
-#else
-    ets_printf(",%d,%d,\"[%d", info->len, info->first_word_invalid, (int16_t)(compensate_gain * info->buf[0]));
-    for (int i = 1; i < info->len; i++) {
-        ets_printf(",%d", (int16_t)(compensate_gain * info->buf[i]));
-    }
-#endif
-    ets_printf("]\"\n");
     s_count++;
 }
 
 static void wifi_csi_init()
 {
+    s_csi_queue = xQueueCreate(128, sizeof(queued_csi_t));
+    ESP_ERROR_CHECK(s_csi_queue ? ESP_OK : ESP_ERR_NO_MEM);
+    /* Floating-point work otherwise lazily pins an unpinned task to whichever
+     * core first runs it. Keep formatting on core 1, away from Wi-Fi/core 0.
+     */
+    ESP_ERROR_CHECK(xTaskCreatePinnedToCore(csi_output_task, "csi_serial", 8192,
+                               NULL, 4, NULL, 1) == pdPASS ? ESP_OK : ESP_ERR_NO_MEM);
     /**
      * @brief In order to ensure the compatibility of routers, only LLTF sub-carriers are selected.
      */
@@ -170,9 +299,9 @@ static void wifi_csi_init()
 #else
     wifi_csi_config_t csi_config = {
         .lltf_en           = true,
-        .htltf_en          = true,
+        .htltf_en          = false,
         .stbc_htltf2_en    = false,
-        .ltf_merge_en      = true,
+        .ltf_merge_en      = false,
         .channel_filter_en = true,
         .manu_scale        = true,
         .shift             = true,
@@ -180,22 +309,31 @@ static void wifi_csi_init()
 #endif
     static wifi_ap_record_t s_ap_info = {0};
     ESP_ERROR_CHECK(esp_wifi_sta_get_ap_info(&s_ap_info));
+    ESP_LOGI(TAG, "CSI source filter: AP=" MACSTR " channel=%u",
+             MAC2STR(s_ap_info.bssid), (unsigned)s_ap_info.primary);
+#if CONFIG_IDF_TARGET_ESP32S3
+    memcpy(s_diagnostic_ap, s_ap_info.bssid, sizeof(s_diagnostic_ap));
+    ESP_ERROR_CHECK(esp_wifi_get_mac(WIFI_IF_STA, s_diagnostic_sta));
+    ESP_ERROR_CHECK(esp_wifi_set_promiscuous_rx_cb(wifi_radio_rx_cb));
+    ESP_ERROR_CHECK(xTaskCreate(wifi_radio_diagnostics_task, "csi_radio_diag",
+                               3072, NULL, 3, NULL) == pdPASS ? ESP_OK : ESP_ERR_NO_MEM);
+#endif
     ESP_ERROR_CHECK(esp_wifi_set_csi_config(&csi_config));
     ESP_ERROR_CHECK(esp_wifi_set_csi_rx_cb(wifi_csi_rx_cb, s_ap_info.bssid));
     ESP_ERROR_CHECK(esp_wifi_set_csi(true));
 }
 
-static void ping_replied(esp_ping_handle_t handle, void *args)
+static void __attribute__((unused)) ping_replied(esp_ping_handle_t handle, void *args)
 {
-    ESP_LOGI(TAG, "PING: router replied");
+    __atomic_fetch_add(&s_ping_replies, 1, __ATOMIC_RELAXED);
 }
 
-static void ping_timed_out(esp_ping_handle_t handle, void *args)
+static void __attribute__((unused)) ping_timed_out(esp_ping_handle_t handle, void *args)
 {
-    ESP_LOGW(TAG, "PING: request timed out");
+    __atomic_fetch_add(&s_ping_timeouts, 1, __ATOMIC_RELAXED);
 }
 
-static esp_err_t wifi_ping_router_start()
+static esp_err_t __attribute__((unused)) wifi_ping_router_start()
 {
     static esp_ping_handle_t ping_handle = NULL;
 
@@ -214,14 +352,42 @@ static esp_err_t wifi_ping_router_start()
     esp_ping_callbacks_t cbs = { 0 };
     cbs.on_ping_success = ping_replied;
     cbs.on_ping_timeout = ping_timed_out;
-    esp_ping_new_session(&ping_config, &cbs, &ping_handle);
-    esp_ping_start(ping_handle);
+    ESP_ERROR_CHECK(esp_ping_new_session(&ping_config, &cbs, &ping_handle));
+    ESP_ERROR_CHECK(esp_ping_start(ping_handle));
+    ESP_LOGI(TAG, "Controlled traffic target=%u pings/s", CONFIG_SEND_FREQUENCY);
 
     return ESP_OK;
 }
 
+static void wifi_udp_receiver_task(void *arg)
+{
+    (void)arg;
+    int fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    ESP_ERROR_CHECK(fd >= 0 ? ESP_OK : ESP_FAIL);
+    struct sockaddr_in address = {.sin_family = AF_INET, .sin_port = htons(5555),
+                                  .sin_addr.s_addr = htonl(INADDR_ANY)};
+    ESP_ERROR_CHECK(bind(fd, (struct sockaddr *)&address, sizeof(address)) == 0 ? ESP_OK : ESP_FAIL);
+    ESP_LOGI(TAG, "UDP receiver ready on port 5555; router ping traffic disabled");
+    uint8_t payload[512];
+    for (;;) {
+        int length = recv(fd, payload, sizeof(payload), 0);
+        if (length >= 8 && memcmp(payload, "FANSENSE", 8) == 0) {
+            __atomic_fetch_add(&s_udp_received, 1, __ATOMIC_RELAXED);
+        }
+    }
+}
+
 void app_main()
 {
+    ESP_LOGI(TAG, "RESET_REASON=%d; native integer CSI, directed UDP capture", esp_reset_reason());
+    /* Buffered UART writes avoid busy-waiting on hundreds of CSI bytes while
+     * bursts of Wi-Fi measurements arrive. COM/UART is the capture interface.
+     */
+    if (!uart_is_driver_installed(CONFIG_ESP_CONSOLE_UART_NUM)) {
+        ESP_ERROR_CHECK(uart_driver_install(CONFIG_ESP_CONSOLE_UART_NUM,
+                                           2048, 16384, 0, NULL, 0));
+    }
+    uart_vfs_dev_use_driver(CONFIG_ESP_CONSOLE_UART_NUM);
     ESP_ERROR_CHECK(nvs_flash_init());
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
@@ -231,10 +397,12 @@ void app_main()
      *        Read "Establishing Wi-Fi Connection" section in esp-idf/examples/protocols/README.md
      *        for more information about this function.
      */
-    ESP_ERROR_CHECK(example_connect());
+    fansense_wifi_connect();
     ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_NONE));
 
     wifi_csi_init();
-    ESP_ERROR_CHECK(esp_wifi_set_promiscuous(true));
-    wifi_ping_router_start();
+    /* Directed UDP frames provide CSI without processing unrelated radio traffic. */
+    ESP_ERROR_CHECK(esp_wifi_set_promiscuous(false));
+    ESP_ERROR_CHECK(xTaskCreate(wifi_udp_receiver_task, "csi_udp", 4096,
+                               NULL, 4, NULL) == pdPASS ? ESP_OK : ESP_ERR_NO_MEM);
 }

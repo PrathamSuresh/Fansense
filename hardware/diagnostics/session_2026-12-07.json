@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-07",
+  "timezone": "Asia/Calcutta",
+  "purpose": "Equipment validation only; no participant activity labels or training samples",
+  "hardware": "One ESP32-S3, CH343 COM3 at 921600 baud, TP-Link Archer C5, laptop on same LAN",
+  "observed_cause": "Router-generated ICMP replies were overwhelmingly legacy-rate frames; successful pings did not imply usable CSI. Baseline yielded 18-31 CSI rows in 60 seconds.",
+  "changes": [
+    "Paced 100 Hz laptop UDP forwarded through the router to receiver port 5555",
+    "Only associated-AP frames addressed to this ESP32 are selected",
+    "Native integer LLTF-only 128-value payloads; promiscuous mode and optional gain compensation disabled",
+    "128-entry queue, buffered UART, dedicated core-1 output task, one write per row",
+    "Recorder discovers IP, starts traffic, checks reception, cues and times three-second trials",
+    "Separate documented 104-value export; failed captures saved and retried without advancing trial count"
+  ],
+  "final_long_capture": {
+    "source": "logs/receiver_validation_20261207_193058.json",
+    "duration_seconds": 180.0,
+    "packet_count": 18047,
+    "host_rate_hz": 100.261,
+    "device_rate_hz": 100.258,
+    "malformed_csi_rows": 0,
+    "device_restarts": 0,
+    "invalid_first_word_rows": 0,
+    "queue_dropped_since_boot": 0,
+    "max_device_gap_ms": 752.083,
+    "rate_check_passed": true,
+    "serial_integrity_passed": true,
+    "capture_check_passed": false,
+    "limitation": "Strict 100 ms maximum-gap check failed; affected trials must be repeated. This is not proof of uniform sampling or indefinite stability."
+  },
+  "recorder_workflow_check": {
+    "source": "logs/recorder_workflow_check/native/ID0/sit/off/ID0_sit_equipment_no_subject_fan_off_trial001_attempt01.json",
+    "participant_performed_activity": false,
+    "duration_seconds": 3,
+    "packet_count": 301,
+    "host_rate_hz": 100.333,
+    "device_rate_hz": 100.523,
+    "max_device_gap_ms": 38.85,
+    "malformed_csi_rows": 0,
+    "device_restarts": 0,
+    "quality_flags": [],
+    "shape_compatible_export_created": true,
+    "model_ready": false
+  },
+  "decoder_validation": {
+    "source": "logs/receiver_validation_20261207_190443_52subcarriers.csv",
+    "packets_validated_and_decoded": 5752,
+    "amplitude_shape": [5752, 52],
+    "mapping": "Native LLTF pairs 1..26 and 38..63, corresponding to +1..+26 and -26..-1; imaginary/real swapped for decoder",
+    "limitation": "Exact WiFall acquisition ordering is unpublished. Decoder shape compatibility does not establish cross-environment classification performance."
+  }
+}
