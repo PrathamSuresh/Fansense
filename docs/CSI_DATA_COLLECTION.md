@@ -1,5 +1,83 @@
 ﻿# FanSense CSI data collection
 
+## Reviewed recordings to model inputs: 8 December 2026
+
+Current participant folders are **Prady, Kowshik, Pratham and Vaseem**. The
+recorder reads names from `collection_plan.json` and accepts case-insensitive
+names, e.g. `--participant Prady`. The original ID0 participant is now Prady;
+`--participant ID0` is an alias for Prady. The 80 earlier recording filenames
+retain their original ID0 prefix as historical recording IDs, while active
+manifest and summary participant fields/paths consistently identify Prady.
+Their CSV contents were preserved. Other old-ID aliases were not guessed.
+
+The FanSense loader is `src/data/load_fansense.py`. It uses the native
+`trial_manifest.csv` to select records and follows each CSV's
+`ID*/activity/fan/` path into the separate converted root. The existing WiFall
+loader and baseline dataset remain separate.
+
+Only manifest rows marked **approved** are included. Dry-run/equipment sessions
+and data under `logs/` are excluded even if marked approved. Pending and rejected
+attempts are skipped. An approved entry with quality flags, missing or mismatched
+files, unknown conversion provenance, or different native/export values stops
+the build. Two approved attempts of the same participant/activity/fan/session/
+trial are an error; reject the superseded attempt explicitly.
+
+The human review is about whether the intended movement occurred during the
+capture. Successful packet checks alone do not approve an activity label.
+Do not approve yesterday's dry runs. Stop the recorder before editing reviews.
+After inspecting a real capture, substitute its exact filename stem below:
+
+```powershell
+python hardware/tools/review_trial.py --recording-id RECORDING_ID --status approved --note "Intended activity and timing checked"
+```
+
+Use `--status rejected` for a wrong movement or unusable trial; `pending_review`
+can undo a review decision. This updates the manifest atomically, preserving
+raw CSVs, exports and the capture-time JSON. The manifest is the current review
+authority; JSON retains its original `pending_review` snapshot. Review notes
+are appended to manifest notes. To inspect selection without writing model data:
+
+```powershell
+python src/build_fansense_dataset.py --check-only
+```
+
+For a one-person/small pilot evaluated with existing WiFall-trained checkpoints,
+use the exact normalizer from the checkpoint's training dataset:
+
+```powershell
+python src/build_fansense_dataset.py --mode evaluation --normalizer data/processed/WiFall/normalization_stats.npz --output data/processed/FanSense_eval_pilot01
+```
+
+This writes `X_evaluation.npy` shaped `(windows, 100, 52)`,
+`y_evaluation_encoded.npy` (fall=1, not-fall=0), window and recording metadata,
+the selection report, normalization statistics, label map and dataset config.
+The config records source paths, manifest/normalizer hashes and compatibility
+limits. Evaluation **never fits normalization on the pilot/test recordings**.
+This command prepares arrays; it does not run a model or produce accuracy.
+If using a different checkpoint, supply that checkpoint's matching training
+normalizer. No approved data means no arrays are created.
+
+Later, with at least three people and both classes in each participant split:
+
+```powershell
+python src/build_fansense_dataset.py --mode training --output data/processed/FanSense_train_pilot01
+```
+
+Training mode keeps participants wholly in train/validation/test, fits statistics
+on training packets only, and writes the existing dataloader's
+`X_train.npy`, `X_val.npy`, `X_held_out_test.npy` and matching encoded labels.
+Every window retains participant, activity, fan, session, trial, attempt and
+source paths, plus its start/end packet indices. Own participant IDs are local
+to `source_dataset=FanSense`; they are not the WiFall people with the same IDs.
+An output directory must be empty: use a new run name rather than overwriting
+an earlier build.
+
+Windows use 100 packets with stride 50, without timestamp resampling. Trial
+activity labels are inherited by windows and are not fall-onset annotations.
+Exact WiFall physical subcarrier ordering and cross-environment accuracy remain
+unverified. Raw and converted data directories are never overwritten by the
+builder. All outputs under `data/` remain excluded from Git and need backup.
+
 ## Four-person pilot: 7 December 2026
 
 ### Acquisition fix and current commands

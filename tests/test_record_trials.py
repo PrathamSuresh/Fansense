@@ -10,7 +10,8 @@ from pathlib import Path
 from queue import Empty, Queue
 
 from hardware.tools.record_trials import (
-    FIRMWARE_HEADER, SerialReader, analyze, initialize, parse_packet, save_trial,
+    FIRMWARE_HEADER, SerialReader, analyze, initialize, parse_packet, save_trial, wait_until_ready,
+    configured_participants, resolve_participant,
 )
 
 
@@ -59,6 +60,25 @@ class TrialRecorderTests(unittest.TestCase):
             self.assertEqual(len(manifest.read_text().splitlines()), 1)
             plan = json.loads((root / "collection_plan.json").read_text())
             self.assertEqual(plan["initial_planned_trials"], 100)
+
+    def test_named_participants_follow_plan_without_recreating_id_folders(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            plan = {"participants": ["Prady", "Kowshik", "Pratham", "Vaseem"],
+                    "participant_aliases": {"ID0": "Prady"}}
+            (root / "collection_plan.json").write_text(json.dumps(plan))
+            initialize(root)
+            self.assertEqual(configured_participants(root), plan["participants"])
+            self.assertTrue((root / "Prady/fall/off").is_dir())
+            self.assertFalse((root / "ID0").exists())
+            self.assertEqual(resolve_participant(root, "prady"), "Prady")
+            self.assertEqual(resolve_participant(root, "ID0"), "Prady")
+            with self.assertRaises(ValueError):
+                resolve_participant(root, "UnknownPerson")
+            plan["participants"] = ["../escape"]
+            (root / "collection_plan.json").write_text(json.dumps(plan))
+            with self.assertRaises(ValueError):
+                initialize(root)
 
     def test_parse_preserves_256_values_and_rejects_bad_rows(self):
         self.assertEqual(parse_packet(fixture_line())["len"], "256")
@@ -158,6 +178,53 @@ class TrialRecorderTests(unittest.TestCase):
             with manifest.open(newline="") as stream:
                 saved = next(csv.DictReader(stream))
             self.assertNotIn("needs_104_value_conversion", saved["quality_flags"])
+
+    def test_shell_command_at_readiness_does_not_start_capture(self):
+        responses = iter(["python hardware/tools/record_trials.py --session collection01", "q"])
+        self.assertFalse(wait_until_ready("ready", lambda _: next(responses)))
+        self.assertTrue(wait_until_ready("ready", lambda _: ""))
+
+    def test_attempt_ids_remain_reserved_after_native_files_are_removed(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "native"
+            converted = Path(temporary) / "converted"
+            manifest = initialize(root)
+            metadata = dict(participant_id="ID0", activity="sit", binary_label=0,
+                            session_id="fixture", fan_setting="off", trial=1,
+                            started_utc="2026-12-08T00:00:00+00:00", requested_seconds=3,
+                            notes="Protocol fixture only")
+            first = save_trial(root, manifest, [event(1, 10000, 128)], metadata, 3, 80,
+                               converted_root=converted)
+            for path in (root / first["csv_path"]).parent.glob("*attempt01.*"):
+                path.unlink()
+            second = save_trial(root, manifest, [event(2, 20000, 128)], metadata, 3, 80,
+                                converted_root=converted)
+            self.assertEqual(second["attempt"], 2)
+            self.assertTrue(second["shape_compatible_export_created"])
+            for path in (root / second["csv_path"]).parent.glob("*attempt02.*"):
+                path.unlink()
+            for path in (converted / second["csv_path"]).parent.glob("*attempt02.*"):
+                path.unlink()
+            third = save_trial(root, manifest, [event(3, 30000, 128)], metadata, 3, 80,
+                               converted_root=converted)
+            self.assertEqual(third["attempt"], 3)
+
+    def test_existing_converted_filename_is_reserved_without_manifest_entry(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "native"
+            converted = Path(temporary) / "converted"
+            manifest = initialize(root)
+            existing = converted / "ID0/sit/off/ID0_sit_fixture_fan_off_trial001_attempt01.mapping.json"
+            existing.parent.mkdir(parents=True)
+            existing.write_text("{}")
+            metadata = dict(participant_id="ID0", activity="sit", binary_label=0,
+                            session_id="fixture", fan_setting="off", trial=1,
+                            started_utc="2026-12-08T00:00:00+00:00", requested_seconds=3,
+                            notes="Protocol fixture only")
+            summary = save_trial(root, manifest, [event(1, 10000, 128)], metadata, 3, 80,
+                                 converted_root=converted)
+            self.assertEqual(summary["attempt"], 2)
+            self.assertEqual(existing.read_text(), "{}")
 
     def test_background_reader_excludes_idle_partial_and_late_packets(self):
         port = FakeSerial()

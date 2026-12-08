@@ -1,0 +1,25 @@
+{
+  "participants": [
+    "Prady",
+    "Kowshik",
+    "Pratham",
+    "Vaseem"
+  ],
+  "activities": [
+    "fall",
+    "jump",
+    "sit",
+    "stand",
+    "walk"
+  ],
+  "trials_per_activity_per_person_per_fan": 5,
+  "seconds_per_trial": 3,
+  "initial_fan_setting": "off",
+  "initial_planned_trials": 100,
+  "all_four_fan_settings_trials": 400,
+  "status": "pilot; acquisition rate and subcarrier conversion need validation",
+  "participant_aliases": {
+    "ID0": "Prady"
+  },
+  "participant_rename_note": "ID0 renamed to Prady on 2026-12-08; original recording IDs retained; other named folders were empty."
+}

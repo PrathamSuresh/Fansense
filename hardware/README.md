@@ -9,6 +9,11 @@ socket. A CSI sample begins with `CSI_DATA,`.
 Today's handoff: [7 December session log](SESSION_LOG_2026-12-07.md), including
 the user's dry-run results and commands to resume.
 
+The [8 December review and dataset workflow](../docs/CSI_DATA_COLLECTION.md#reviewed-recordings-to-model-inputs-8-december-2026)
+now connects approved recordings to model-input arrays. Run
+`python src/build_fansense_dataset.py --check-only` from the repository root to
+inspect selection; dry runs are excluded.
+
 The old router-ping path delivered only 0.3-0.52 CSI rows/s. Radio diagnostics
 showed almost all router-to-board ping traffic at legacy 802.11b rates. IDF
 5.5.6 rejects a GN-only station protocol bitmap, and forcing board TX to OFDM
@@ -265,7 +270,8 @@ python hardware/tools/record_trials.py --init-only
 python hardware/tools/record_trials.py --participant ID0 --fan off --session pilot01
 ```
 
-Repeat the second command for ID1, ID2 and ID3. Defaults are five trials of each
+Use the participant names in `collection_plan.json` (currently Prady, Kowshik,
+Pratham and Vaseem); `--participant ID0` is a legacy alias for Prady. Defaults are five trials of each
 activity (fall, jump, sit, stand, walk), three seconds each. This is 25 trials per
 person and 100 trials total for fan off. Repeating the same plan at low, medium
 and high gives 400 trials across four fan settings. Start with fan off as the
@@ -278,6 +284,11 @@ depends on terminal settings. The operator can call out the visible cues.
 The serial reader continuously drains input during preparation/countdown, so
 only complete lines received inside the recording interval are retained. Keep
 the receiver running; do not reset between trials. Close ESP-IDF monitor first.
+
+Only a blank Enter starts recording. To change session or run another command,
+type q at the readiness prompt and wait for the PowerShell `PS ...>` prompt.
+Pasting a command into readiness is rejected. Attempt IDs remain reserved by
+manifest history and existing exports even if native files have been moved.
 
 Each activity contains `off`, `low`, `medium` and `high` folders. The `--fan`
 argument selects the destination automatically. Files go under

@@ -44,10 +44,32 @@ MANIFEST_HEADER = (
 )
 
 
+def configured_participants(root):
+    plan = Path(root) / "collection_plan.json"
+    names = json.loads(plan.read_text(encoding="utf-8-sig")).get("participants", []) if plan.exists() else list(PARTICIPANTS)
+    if (not isinstance(names, list) or not names
+            or any(not isinstance(name, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,63}", name) for name in names)
+            or len({name.lower() for name in names}) != len(names)):
+        raise ValueError("Collection plan needs distinct, safe participant names or IDs")
+    return names
+
+
+def resolve_participant(root, value):
+    names = configured_participants(root)
+    plan = Path(root) / "collection_plan.json"
+    aliases = json.loads(plan.read_text(encoding="utf-8-sig")).get("participant_aliases", {}) if plan.exists() else {}
+    aliases = {key.lower(): target for key, target in aliases.items()}
+    requested = aliases.get(value.lower(), value)
+    for name in names:
+        if name.lower() == requested.lower():
+            return name
+    raise ValueError("Unknown participant. Choose: " + ", ".join(names))
+
+
 def initialize(root):
     """Create participant/activity/fan folders without pretend packet recordings."""
     root = Path(root)
-    for participant in PARTICIPANTS:
+    for participant in configured_participants(root):
         for activity in ACTIVITIES:
             for fan in FANS:
                 (root / participant / activity / fan).mkdir(parents=True, exist_ok=True)
@@ -226,11 +248,19 @@ def save_trial(root, manifest, events, metadata, captured_seconds, min_rate, int
     folder = root / metadata["participant_id"] / metadata["activity"] / metadata["fan_setting"]
     base = (f'{metadata["participant_id"]}_{metadata["activity"]}_'
             f'{metadata["session_id"]}_fan_{metadata["fan_setting"]}_trial{metadata["trial"]:03d}')
+    with Path(manifest).open(encoding="utf-8-sig", newline="") as stream:
+        reserved_ids = {row["recording_id"] for row in csv.DictReader(stream)}
     attempt = 1
     while True:
         stem = folder / f"{base}_attempt{attempt:02d}"
-        # Reserve a unique name without overwriting a previous attempt.
-        if stem.with_suffix(".csv").exists() or stem.with_suffix(".json").exists():
+        # Raw files may have been moved/deleted while history or exports remain.
+        # Never reuse an ID found in either storage root or in the manifest.
+        converted_stem = Path(converted_root) / stem.relative_to(root) if converted_root is not None else None
+        if (stem.name in reserved_ids or stem.with_suffix(".csv").exists()
+                or stem.with_suffix(".json").exists()
+                or (converted_stem is not None and
+                    (converted_stem.with_suffix(".csv").exists()
+                     or converted_stem.with_suffix(".mapping.json").exists()))):
             attempt += 1
             continue
         try:
@@ -275,13 +305,26 @@ def save_trial(root, manifest, events, metadata, captured_seconds, min_rate, int
     return summary
 
 
+def wait_until_ready(prompt, input_fn=None):
+    """Only a blank Enter starts capture; pasted shell commands are rejected."""
+    input_fn = input_fn or input
+    while True:
+        response = input_fn(prompt).strip()
+        if not response:
+            return True
+        if response.lower() == "q":
+            return False
+        print("Not started. Press Enter with no text to record, or type q to exit. "
+              "Run Python commands only after the PowerShell PS ...> prompt returns.", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT / "data/raw/FanSense")
     parser.add_argument("--converted-root", type=Path, default=ROOT / "data/processed/FanSense_packets",
                         help="Separate 104-value exports; raw recordings are always preserved")
     parser.add_argument("--init-only", action="store_true", help="Create folders and empty manifest; no serial connection")
-    parser.add_argument("--participant", choices=PARTICIPANTS)
+    parser.add_argument("--participant", help="Participant name/ID from collection_plan.json (case-insensitive)")
     parser.add_argument("--activity", choices=ACTIVITIES, help="Omit to collect all five activities")
     parser.add_argument("--fan", choices=FANS, default="off")
     parser.add_argument("--session", default=datetime.now().strftime("%Y%m%d_session01"))
@@ -305,8 +348,13 @@ def main():
             or not math.isfinite(args.rate) or not 1 <= args.rate <= 200):
         parser.error("seconds/trials/start-trial/baud/min-rate must be positive; countdown must be nonnegative")
     if not args.init_only and not args.participant:
-        parser.error("--participant is required to record (ID0, ID1, ID2 or ID3)")
+        parser.error("--participant is required to record")
     args.root = args.root.resolve()
+    if args.participant:
+        try:
+            args.participant = resolve_participant(args.root, args.participant)
+        except ValueError as exc:
+            parser.error(str(exc))
     manifest = initialize(args.root)
     print(f"Collection folder: {args.root}")
     if args.init_only:
@@ -355,7 +403,7 @@ def main():
             trial = args.start_trial
             while trial < args.start_trial + args.trials:
                 prompt = f"{args.participant} | {activity} | fan {args.fan} | trial {trial}: Enter when ready, or q to quit: "
-                if input(prompt).strip().lower() == "q":
+                if not wait_until_ready(prompt):
                     return
                 for number in range(args.countdown, 0, -1):
                     print(number, flush=True)
