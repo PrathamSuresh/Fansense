@@ -28,6 +28,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ACTIVITIES = ("fall", "jump", "sit", "stand", "walk")
 PARTICIPANTS = ("ID0", "ID1", "ID2", "ID3")
 FANS = ("off", "low", "medium", "high")
+FALL_CAPTURE_SECONDS = 3.0
 FIRMWARE_HEADER = tuple(
     "type,id,mac,rssi,rate,sig_mode,mcs,bandwidth,smoothing,not_sounding,"
     "aggregation,stbc,fec_coding,sgi,noise_floor,ampdu_cnt,channel,"
@@ -330,7 +331,8 @@ def main():
     parser.add_argument("--session", default=datetime.now().strftime("%Y%m%d_session01"))
     parser.add_argument("--trials", type=int, default=5)
     parser.add_argument("--start-trial", type=int, default=1, help="First trial number when resuming")
-    parser.add_argument("--seconds", type=float, default=3)
+    parser.add_argument("--seconds", type=float, default=3,
+                        help="Non-fall capture duration; fall captures are fixed at three seconds for all participants")
     parser.add_argument("--countdown", type=int, default=3)
     parser.add_argument("--port", default="COM3")
     parser.add_argument("--baud", type=int, default=921600)
@@ -400,6 +402,10 @@ def main():
                 or check["device_restarts"] or set(check["payload_lengths"]) != {128}):
             raise RuntimeError("Reception check failed; no participant trials recorded. Check the laptop's router connection and receiver status.")
         for activity in (args.activity,) if args.activity else ACTIVITIES:
+            seconds = FALL_CAPTURE_SECONDS if activity == "fall" else args.seconds
+            print(f"{activity}: {seconds:g}-second captures", flush=True)
+            if activity == "fall":
+                print("Getting up is outside the capture. Do not rush the staged movement or recovery for the timer.", flush=True)
             trial = args.start_trial
             while trial < args.start_trial + args.trials:
                 prompt = f"{args.participant} | {activity} | fan {args.fan} | trial {trial}: Enter when ready, or q to quit: "
@@ -413,23 +419,26 @@ def main():
                 if traffic and traffic.error:
                     raise RuntimeError(f"Traffic source failed: {traffic.error}")
                 print("\aGO - perform the activity", flush=True)
-                start, started_utc = reader.begin(args.seconds)
+                start, started_utc = reader.begin(seconds)
                 interrupted = False
                 try:
-                    while time.monotonic() < start + args.seconds:
+                    while time.monotonic() < start + seconds:
                         if reader.error:
                             interrupted = True
                             break
-                        time.sleep(min(0.02, max(0, start + args.seconds - time.monotonic())))
+                        time.sleep(min(0.02, max(0, start + seconds - time.monotonic())))
                 except KeyboardInterrupt:
                     interrupted = True
                 events = reader.finish()
-                captured = min(args.seconds, time.monotonic() - start)
-                print("\aSTOP - recording finished; return to the start position", flush=True)
+                captured = min(seconds, time.monotonic() - start)
+                if activity == "fall":
+                    print("\aSTOP - recording finished; recover when comfortable, without rushing", flush=True)
+                else:
+                    print("\aSTOP - recording finished; return to the start position", flush=True)
                 metadata = dict(participant_id=args.participant, activity=activity,
                                 binary_label=int(activity == "fall"), fan_setting=args.fan,
                                 session_id=args.session, trial=trial, started_utc=started_utc,
-                                requested_seconds=args.seconds, notes=args.notes,
+                                requested_seconds=seconds, notes=args.notes,
                                 traffic_source="laptop_udp_via_router" if traffic else "external",
                                 traffic_target_hz=args.rate if traffic else None,
                                 receiver_ip=traffic.target[0] if traffic else None)

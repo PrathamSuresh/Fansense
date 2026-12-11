@@ -263,6 +263,33 @@ collection. See the
 
 ## Record the four-person pilot
 
+Protocol update, 11 December 2026: fall captures are fixed at **three seconds**
+for every participant in `record_trials.py`, including when all activities are
+selected. `--seconds` controls non-fall captures only (default three seconds).
+This controls acquisition duration, not the speed of the staged movement.
+The staged-fall capture excludes getting up; recovery happens afterward without
+rushing. Keep recovery/getting up separate from the staged-fall interval. All activity
+labels remain pending human review; mark the actual event interval before
+using still portions of fall trials as event-labelled model windows.
+Record protective-surface and occupancy conditions, and collect matched non-fall
+controls with the same setup. Historical captures are not rewritten.
+
+Local collection status, 11 December: Pratham has 100 capture-quality-passing
+recordings across all five activities and four fan settings; his five failed
+attempts remain flagged separately. Prady's new implementation session has
+20 sitting recordings; his old 80-recording session is archived locally.
+Vaseem has 80 successful non-fall recordings and three flagged attempts.
+Activity/event review remains pending, including matched protective-surface
+controls for staged falls. See [the session handoff](SESSION_LOG_2026-12-11.md).
+
+New raw captures, exports and local archives are ignored by Git. Store/back up
+the full data package in the shared DataHub, with its manifest and conversion
+provenance. Some older Prady files were explicitly force-added to Git previously;
+ignore rules do not untrack those files or remove their published copies. The
+hardware/documentation update does not publish new recordings or synchronize
+the local data manifest. A fresh checkout still needs the current DataHub package
+to reproduce the current local collection.
+
 Run from the repository root, in a Python environment with pyserial installed:
 
 ```powershell
