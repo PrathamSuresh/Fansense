@@ -349,3 +349,183 @@ file is selected. Local raw/export files remain ignored; old force-added data
 remains in the published repository because untracking it is outside this push.
 Prady's archived-file deletions and the active-manifest changes remain local.
 No external backup of the new data has been performed during this publication.
+
+## Prady resumes after hardware publication
+
+After commit c2de36c was pushed to main, the user requested resuming Prady in
+the order fall, stand, walk, jump, preserving his completed 20 new sitting
+captures. The user explicitly confirmed the same secured floor-level mattress
+and room layout used for Pratham's staged falls. Other occupancy is not newly
+confirmed. Continue implementation01, three-second staged-fall captures,
+getting up outside capture, with human activity/event review still pending.
+
+No Prady fall rows/files or running participant recorder existed. Equipment
+check `logs/receiver_validation_20261211_204525.*` passed with 1,498 packets in
+15 s, 99.867 rows/s, 33.590 ms maximum gap, zero malformed rows, restarts,
+invalid words or queue drops. All packets used room AP 0C:EF:15:FC:D8:2E.
+Prepare Prady fall/off trials001-005. This continuation occurs after publication
+and has not been committed or pushed as part of c2de36c.
+
+Prady simulated-fall/off trials001-005 attempt01 passed native/export,
+companion-log, duration and transmitter checks: 299, 298, 300, 300, 301 packets
+(1,498). All lasted three seconds using 0C:EF:15:FC:D8:2E; maximum gap
+41.569 ms. No retry was required. Event/activity reviews and matched protective-
+surface controls remain pending. Next: Prady simulated fall/low.
+
+Prady simulated-fall/low completed five successful three-second captures:
+299, 300, 300, 299, 300 packets (1,498), maximum successful gap 60.769 ms.
+Native/export, companion-log and transmitter checks passed, all using
+0C:EF:15:FC:D8:2E. Trial001 attempt01 had a 108.456 ms gap; attempt02 passed.
+At the user's request, its five failed-attempt files and manifest row were
+archived under `logs/archived_failed/20261211_Prady_fall_low_63f7a3c582/`, with
+original manifest and SHA256 checks. All other active files retained their
+checksums. Exactly five raw/export captures remain in the active fall/low block.
+Activity/event reviews remain pending. Next: Prady simulated fall/medium.
+
+The user subsequently requested discarding all Prady medium falls and restarting.
+Stopped only the matching medium recorder (two Python processes). Four captures
+had been saved, trials001-004 attempt01, with 298/299/300/299 packets and clear
+capture flags. They are superseded by user request, not capture-quality failures.
+Archived all 20 companion files plus four manifest rows, full manifest backup
+and SHA256 inventory under
+`logs/archived_replaced/20261211_Prady_fall_medium_07e853d53a/`. All copies matched
+before active removal; every other active recording file retained its checksum.
+Active medium native/export folders and matching manifest entries are empty.
+
+Restart medium at trial001 with session `implementation01_redo1`, five captures,
+so replacement IDs cannot be confused with the archived implementation01 files.
+Other Prady blocks retain implementation01; future validation must account for
+this medium-only replacement session. Duration remains three seconds with getting
+up excluded; same reported mattress/layout and pending review conditions apply.
+
+Prady replacement simulated-fall/medium implementation01_redo1 trials001-005
+attempt01 passed native/export, companion-log, three-second duration and room-AP
+checks: 300, 300, 299, 301, 299 packets (1,499); maximum gap 52.052 ms.
+No retry was required and no superseded medium session remains active. Activity/
+event reviews remain pending. Next: Prady fall/high under implementation01.
+
+Prady fall/high trials001-005 attempt01 passed with 300, 299, 301, 300, 300
+packets (1,500), maximum gap 40.571 ms. Full fall validation confirms five
+successful three-second captures at each fan setting, using the replacement
+medium session and implementation01 elsewhere: 20 captures, 5,995 packets,
+all from 0C:EF:15:FC:D8:2E. Native/export correspondence and companion logs
+passed; event/activity review and matched controls remain pending. Prady now
+has 40 successful new captures including sitting. Next: standing up/fan off.
+
+Prady standing/off trials001-005 attempt01 passed native/export, companion-log,
+three-second duration and room-AP checks: 301, 300, 300, 300, 299 packets (1,500).
+All used 0C:EF:15:FC:D8:2E; maximum gap 65.279 ms. No retry was required.
+Activity reviews remain pending. Next: Prady standing/low.
+
+Prady standing/low trials001-005 attempt01 passed native/export, companion-log,
+three-second duration and room-AP checks: 300, 299, 283, 299, 297 packets (1,478).
+All used 0C:EF:15:FC:D8:2E; maximum gap 97.652 ms, within the unchanged 100 ms
+limit. No retry was required. Reviews pending. Next: Prady standing/medium.
+
+Prady standing/medium trials001-005 attempt01 passed native/export, companion-log,
+three-second duration and room-AP checks: 300, 302, 301, 299, 302 packets (1,504).
+All used 0C:EF:15:FC:D8:2E; maximum gap 87.080 ms. No retry was required.
+Activity reviews remain pending. Next: Prady standing/high.
+
+Prady standing/high completed five successful captures: 300, 300, 299, 297, 298
+packets (1,494), maximum successful gap 65.142 ms. Trial004 attempt01 failed
+with a 136.125 ms gap; attempt02 passed. At user request, archived that failed
+attempt's five files and manifest row under
+`logs/archived_failed/20261211_Prady_stand_high_0605a2e7a7/`, with original
+manifest and SHA256 checks. Other active files retained their checksums.
+Revalidated all 20 standing captures; exactly five remain at each fan setting.
+
+The user changed the order to jumping next, before walking. Prady has 60
+successful new captures (sitting, falls, standing); jump folders have no files
+or manifest entries. Start jumping/off under implementation01, one jump at GO
+then stand still after landing until STOP, matching the current collection
+procedure for Vaseem and Pratham. Occupancy and protective-surface conditions
+for this jumping block are not newly confirmed; activity review remains pending.
+
+Prady jumping/off trials001-005 attempt01 passed native/export, companion-log,
+three-second duration and room-AP checks: 300, 301, 299, 300, 300 packets (1,500).
+All used 0C:EF:15:FC:D8:2E; maximum gap 66.825 ms. No retry was required.
+Activity reviews remain pending. Next: Prady jumping/low.
+
+Prady jumping/low trials001-005 attempt01 passed native/export, companion-log,
+three-second duration and room-AP checks: 301, 299, 299, 299, 299 packets (1,497).
+All used 0C:EF:15:FC:D8:2E; maximum gap 62.931 ms. No retry was required.
+Activity reviews remain pending. Next: Prady jumping/medium.
+
+Prady jumping/medium completed five successful captures with 300, 301, 302, 300,
+301 packets (1,504), maximum successful gap 56.851 ms, passing native/export,
+companion-log, three-second duration and room-AP checks. Trial001 attempt01
+failed with a 133.211 ms gap; attempt02 passed. At user request, archived the
+failed attempt's five files and manifest row under
+`logs/archived_failed/20261211_Prady_jump_medium_58ffc64425/`, with full manifest
+backup and verified SHA256 inventory. Other active files retained their hashes.
+Exactly five medium jump captures remain. Reviews pending. Next: jumping/high.
+
+Prady jumping/high trials001-005 attempt01 passed with 299, 300, 303, 303, 304
+packets (1,509), maximum gap 92.297 ms. Full jumping validation confirms five
+successful three-second captures per fan setting: 20 captures, 6,010 packets,
+all using room AP 0C:EF:15:FC:D8:2E. Native/export correspondence and companion
+logs passed. Prady has 80 successful new captures; walking remains. No active
+walking rows/files existed. Next: walking/off under implementation01, keeping
+the same path and pace across fan settings. Activity reviews remain pending.
+
+Prady walking/off trials001-005 attempt01 passed native/export, companion-log,
+three-second duration and room-AP checks: 299, 301, 299, 300, 301 packets (1,500).
+All used 0C:EF:15:FC:D8:2E; maximum gap 31.734 ms. No retry was required.
+Activity reviews remain pending. Next: Prady walking/low.
+
+Prady walking/low trials001-005 attempt01 passed native/export, companion-log,
+three-second duration and room-AP checks: 300, 299, 300, 299, 299 packets (1,497).
+All used 0C:EF:15:FC:D8:2E; maximum gap 39.002 ms. No retry was required.
+Activity reviews remain pending. Next: Prady walking/medium.
+
+Prady walking/medium trials001-005 attempt01 passed native/export, companion-log,
+three-second duration and room-AP checks: 299, 299, 300, 299, 300 packets (1,497).
+All used 0C:EF:15:FC:D8:2E; maximum gap 33.892 ms. No retry was required.
+Activity reviews remain pending. Next: Prady walking/high, final planned block.
+
+## Prady implementation collection complete
+
+Walking/high trials001-005 attempt01 passed with 299, 299, 299, 301, 300 packets
+(1,498), maximum gap 77.816 ms. Final full audit confirms exactly 100 active
+three-second captures: five trials per activity/fan combination, across sitting,
+simulated falls, standing up, jumping and walking. All 29,973 packets came from
+room AP 0C:EF:15:FC:D8:2E. Native/export correspondence and raw companion logs
+passed throughout. Storage has 100 native CSV/JSON/LOG sets and 100 converted
+CSV/mapping sets. No flagged attempt remains in Prady's active profile after
+the requested archives. Medium falls use implementation01_redo1; other blocks
+use implementation01. Original collection01 and superseded/failed attempts
+remain isolated in the documented local archives.
+
+All 100 Prady activity reviews remain pending. Event intervals and matched
+protective-surface non-fall controls must still be reviewed; capture validation
+is not a model-performance or activity-label approval. Current other profiles:
+Pratham 100 successful captures plus five flagged attempts; Vaseem 80 successful
+non-fall captures plus three flagged attempts, no falls; Kowshik zero captures.
+Combined successful current collection: 280 captures. New data and this post-push
+handoff have not been uploaded or backed up externally. Next steps are a full
+data backup (native, converted, manifest/plan and provenance), human review and
+remaining participant collection before dataset building/evaluation. No further
+recorder was opened after Prady's final verification.
+
+## Vaseem staged-fall collection begins
+
+After publication of the three participant data packages in 08d0415, the user
+requested Vaseem's falls and confirmed the same secured floor-level mattress
+and room layout used for Prady. Existing Vaseem data: 80 successful non-fall
+captures plus three flagged attempts under collection01. No fall rows/files or
+running participant recorder existed. Begin falls under implementation01,
+five successful three-second captures per fan setting, getting up excluded.
+Reported setup is not independently verified; other occupancy is unconfirmed.
+
+Equipment check `logs/receiver_validation_20261211_213059.*` passed: 1,501 packets
+in 15 s, 100.067 rows/s, 64.468 ms maximum gap, zero malformed rows, restarts,
+invalid words or queue drops. All packets used room AP 0C:EF:15:FC:D8:2E.
+Prepare fan-off block. Activity/event review and matched mattress non-fall
+controls remain pending. This continuation and its captures are not yet pushed.
+
+Vaseem simulated-fall/off completed five successful three-second captures:
+309, 299, 300, 299, 300 packets (1,507), maximum successful gap 70.342 ms.
+Native/export, companion-log, duration and room-AP checks passed for all five.
+Trial001 attempt01 had a 100.627 ms gap and remains saved/flagged; attempt02
+passed. Activity/event reviews remain pending. Next: Vaseem fall/low.

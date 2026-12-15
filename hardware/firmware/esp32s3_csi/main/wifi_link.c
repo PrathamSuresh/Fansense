@@ -4,6 +4,7 @@
 #include "freertos/event_groups.h"
 #include "esp_event.h"
 #include "esp_log.h"
+#include "esp_mac.h"
 #include "esp_netif.h"
 #include "esp_wifi.h"
 #include "protocol_examples_common.h"
@@ -61,10 +62,16 @@ void fansense_wifi_connect(void)
     wifi_config_t config = {.sta = {
         .ssid = CONFIG_EXAMPLE_WIFI_SSID,
         .password = CONFIG_EXAMPLE_WIFI_PASSWORD,
+        /* Keep collection on the intended room AP when multiple radios share
+         * the SSID. Scan all channels so router channel changes still work.
+         */
+        .bssid_set = true,
+        .bssid = {0x0c, 0xef, 0x15, 0xfc, 0xd8, 0x2e},
         .scan_method = WIFI_ALL_CHANNEL_SCAN,
         .sort_method = WIFI_CONNECT_AP_BY_SIGNAL,
         .threshold.authmode = EXAMPLE_WIFI_SCAN_AUTH_MODE_THRESHOLD,
     }};
+    ESP_LOGI(TAG, "Connecting only to room AP=" MACSTR, MAC2STR(config.sta.bssid));
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &config));
     ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, connection_event, NULL));
     ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, connection_event, NULL));
@@ -73,7 +80,8 @@ void fansense_wifi_connect(void)
     EventBits_t result = xEventGroupWaitBits(s_events, CONNECTED_BIT | FAILED_BIT,
                                             pdFALSE, pdFALSE, pdMS_TO_TICKS(45000));
     if (!(result & CONNECTED_BIT)) {
-        ESP_LOGE(TAG, "No connection within 45s; check the configured 2.4 GHz SSID and router availability");
+        ESP_LOGE(TAG, "No connection within 45s; check the configured SSID and room AP=" MACSTR,
+                 MAC2STR(config.sta.bssid));
         ESP_ERROR_CHECK(ESP_ERR_TIMEOUT);
     }
 }

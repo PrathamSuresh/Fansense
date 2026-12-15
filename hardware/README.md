@@ -4,6 +4,30 @@ One ESP32-S3 receiver connects to a 2.4 GHz router and prints CSI over CH343 USB
 serial. This machine uses COM3 at 921600 baud, through the board's COM/UART
 socket. A CSI sample begins with `CSI_DATA,`.
 
+The station configuration in [wifi_link.c](firmware/esp32s3_csi/main/wifi_link.c) now pins connections to the
+intended room AP BSSID **0C:EF:15:FC:D8:2E** (15 December). Other radios with
+the same SSID are excluded. The channel is discovered automatically; it is
+currently 8, rather than the historical channel 9. Changing the intended AP
+requires updating that BSSID and rebuilding/flashing the firmware. Wi-Fi
+credentials remain in the local ignored configuration.
+See the [15 December connection verification](SESSION_LOG_2026-12-15.md).
+
+15 December local collection update: Kowshik completed all 100 planned
+three-second recordings (five trials per activity/fan combination), with
+29,948 packets passing capture checks. Three failed jumping attempts remain
+saved and flagged alongside their successful retries. Native/export and raw-log
+audits passed; activity/event review, matched mattress/occupancy non-fall
+controls and a separate DataHub backup remain pending. The
+[15 December session log](SESSION_LOG_2026-12-15.md) records the full audit.
+
+The 15 December publication snapshot includes all 403 manifest attempts:
+Kowshik 100 passing / 3 flagged, Prady 100 / 0, Pratham 100 / 5 and Vaseem
+90 / 5. It includes native recordings, companion logs, converted exports and
+mapping provenance, with a [verification report](diagnostics/collection_2026-12-15.json)
+and [SHA256 inventory](diagnostics/collection_2026-12-15_checksums.csv).
+All activity/event reviews remain pending; this snapshot is not approved
+training data. Vaseem's remaining medium/high staged-fall blocks are absent.
+
 ## Current collection workflow (7 December)
 
 Today's handoff: [7 December session log](SESSION_LOG_2026-12-07.md), including
@@ -274,21 +298,23 @@ using still portions of fall trials as event-labelled model windows.
 Record protective-surface and occupancy conditions, and collect matched non-fall
 controls with the same setup. Historical captures are not rewritten.
 
-Local collection status, 11 December: Pratham has 100 capture-quality-passing
-recordings across all five activities and four fan settings; his five failed
-attempts remain flagged separately. Prady's new implementation session has
-20 sitting recordings; his old 80-recording session is archived locally.
+Local collection status, 11 December: Pratham and Prady each have 100
+capture-quality-passing recordings across all five activities and four fan
+settings. Pratham's five failed attempts remain flagged separately. Prady's
+failed/superseded attempts and old 80-recording session are archived locally;
+his replacement medium-fall block uses session `implementation01_redo1` and
+his other new blocks use `implementation01`.
 Vaseem has 80 successful non-fall recordings and three flagged attempts.
 Activity/event review remains pending, including matched protective-surface
 controls for staged falls. See [the session handoff](SESSION_LOG_2026-12-11.md).
 
-New raw captures, exports and local archives are ignored by Git. Store/back up
-the full data package in the shared DataHub, with its manifest and conversion
-provenance. Some older Prady files were explicitly force-added to Git previously;
-ignore rules do not untrack those files or remove their published copies. The
-hardware/documentation update does not publish new recordings or synchronize
-the local data manifest. A fresh checkout still needs the current DataHub package
-to reproduce the current local collection.
+New raw captures, exports and local archives are ignored by Git by default.
+Selected recording snapshots are explicitly added for publication; ignore rules
+do not untrack published files. The 15 December snapshot includes all files
+referenced by its manifest, plus the collection plan and conversion provenance.
+Future captures and local archives still need separate backup/publication.
+Store a full package in the shared DataHub as well; historical local archives
+and equipment-only diagnostics are not part of the published recording snapshot.
 
 Run from the repository root, in a Python environment with pyserial installed:
 

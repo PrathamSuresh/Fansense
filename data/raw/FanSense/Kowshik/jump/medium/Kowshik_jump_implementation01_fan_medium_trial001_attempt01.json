@@ -1,0 +1,39 @@
+{
+  "packet_count": 300,
+  "host_rate_hz": 100.0,
+  "device_rate_hz": 101.18,
+  "max_device_gap_ms": 338.629,
+  "malformed_csi_rows": 0,
+  "device_restarts": 0,
+  "invalid_first_word_rows": 0,
+  "payload_lengths": {
+    "128": 300
+  },
+  "quality_flags": [
+    "gap_over_100ms"
+  ],
+  "model_ready": false,
+  "review_status": "pending_review",
+  "participant_id": "Kowshik",
+  "activity": "jump",
+  "binary_label": 0,
+  "fan_setting": "medium",
+  "session_id": "implementation01",
+  "trial": 1,
+  "started_utc": "2026-12-15T05:29:20.008119+00:00",
+  "requested_seconds": 3.0,
+  "notes": "Room AP pinned to 0C:EF:15:FC:D8:2E; instructions: fan medium, fixed layout and movement location, start standing still, jump once at GO then stand still after landing until STOP. Actual activity, fan setting, surface and occupancy pending human review.",
+  "traffic_source": "laptop_udp_via_router",
+  "traffic_target_hz": 100,
+  "receiver_ip": "192.168.0.11",
+  "attempt": 1,
+  "captured_seconds": 3.0,
+  "recording_id": "Kowshik_jump_implementation01_fan_medium_trial001_attempt01",
+  "csv_path": "Kowshik/jump/medium/Kowshik_jump_implementation01_fan_medium_trial001_attempt01.csv",
+  "summary_path": "Kowshik/jump/medium/Kowshik_jump_implementation01_fan_medium_trial001_attempt01.json",
+  "min_rate_hz": 80,
+  "port_timestamp_note": "Host time marks complete-line receipt, not RF arrival.",
+  "converted_csv": "D:\\desktop\\Github\\fansense\\data\\processed\\FanSense_packets\\Kowshik\\jump\\medium\\Kowshik_jump_implementation01_fan_medium_trial001_attempt01.csv",
+  "shape_compatible_export_created": true,
+  "mapping_note": "Documented LLTF map applied; exact WiFall acquisition-side ordering is unpublished. Validate on the labelled pilot."
+}
