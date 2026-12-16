@@ -19,15 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----------------------------------------------------------------------------
-This licence covers the FanSense source code, notebooks and documentation.
-It does not cover:
-  - the FanSense CSI recordings in data/raw/FanSense/ and the files derived
-    from them: CC BY-NC 4.0, see LICENSE-DATA.md;
-  - hardware/firmware/esp32s3_csi/: adapted from Espressif ESP-CSI,
-    Apache License 2.0 (see the LICENSE file in that folder);
-  - src/models/csi_bert2.py and the CSI-BERT2 weights: adapted from
-    CSI-BERT2 by Zhao et al., Apache License 2.0;
-  - third-party datasets (WiFall, ESP-Fi HAR, CSI-HAR), which keep their own
-    terms and are not redistributed in this repository.
