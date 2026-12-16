@@ -1,0 +1,55 @@
+{
+  "checked_utc": "2026-12-15T11:16:58.551841+00:00",
+  "scope": "all_active_manifest_recordings_after_failed_attempt_cleanup",
+  "expected_router_bssid": "0C:EF:15:FC:D8:2E",
+  "recordings": 400,
+  "native_packets": 120124,
+  "participants": {
+    "Kowshik": {
+      "recordings": 100,
+      "native_packets": 29948,
+      "source_macs": {
+        "0C:EF:15:FC:D8:2E": 29948
+      },
+      "channels": {
+        "8": 29948
+      }
+    },
+    "Prady": {
+      "recordings": 100,
+      "native_packets": 29973,
+      "source_macs": {
+        "0C:EF:15:FC:D8:2E": 29973
+      },
+      "channels": {
+        "9": 29973
+      }
+    },
+    "Pratham": {
+      "recordings": 100,
+      "native_packets": 30037,
+      "source_macs": {
+        "0C:EF:15:FC:D8:2E": 30037
+      },
+      "channels": {
+        "9": 30037
+      }
+    },
+    "Vaseem": {
+      "recordings": 100,
+      "native_packets": 30166,
+      "source_macs": {
+        "0C:EF:15:FC:D8:2E": 30166
+      },
+      "channels": {
+        "9": 27169,
+        "8": 2997
+      }
+    }
+  },
+  "raw_export_and_log_sources_checked": true,
+  "issues": [],
+  "all_recordings_match": true,
+  "archived_failed_attempts_included": false,
+  "historical_archives_included": false
+}

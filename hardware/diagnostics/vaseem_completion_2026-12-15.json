@@ -1,0 +1,187 @@
+{
+  "audited_utc": "2026-12-15T11:10:00.815202+00:00",
+  "participant": "Vaseem",
+  "successful_captures": 100,
+  "flagged_attempts": 7,
+  "successful_packets": 30166,
+  "new_successful_captures": 10,
+  "new_flagged_attempts": 2,
+  "new_blocks": [
+    {
+      "participant": "Vaseem",
+      "activity": "fall",
+      "fan": "medium",
+      "session": "implementation01",
+      "bssid": "0C:EF:15:FC:D8:2E",
+      "trials": [
+        {
+          "trial": 1,
+          "attempt": 1,
+          "packets": 298,
+          "max_gap_ms": 56.407,
+          "channels": [
+            8
+          ],
+          "native_export_and_log_verified": true,
+          "review_status": "pending_review"
+        },
+        {
+          "trial": 2,
+          "attempt": 1,
+          "packets": 298,
+          "max_gap_ms": 59.69,
+          "channels": [
+            8
+          ],
+          "native_export_and_log_verified": true,
+          "review_status": "pending_review"
+        },
+        {
+          "trial": 3,
+          "attempt": 1,
+          "packets": 296,
+          "max_gap_ms": 91.775,
+          "channels": [
+            8
+          ],
+          "native_export_and_log_verified": true,
+          "review_status": "pending_review"
+        },
+        {
+          "trial": 4,
+          "attempt": 1,
+          "packets": 301,
+          "max_gap_ms": 33.887,
+          "channels": [
+            8
+          ],
+          "native_export_and_log_verified": true,
+          "review_status": "pending_review"
+        },
+        {
+          "trial": 5,
+          "attempt": 1,
+          "packets": 300,
+          "max_gap_ms": 46.747,
+          "channels": [
+            8
+          ],
+          "native_export_and_log_verified": true,
+          "review_status": "pending_review"
+        }
+      ],
+      "total_packets": 1493,
+      "max_gap_ms": 91.775,
+      "flagged_attempts": [],
+      "passed": true
+    },
+    {
+      "participant": "Vaseem",
+      "activity": "fall",
+      "fan": "high",
+      "session": "implementation01",
+      "bssid": "0C:EF:15:FC:D8:2E",
+      "trials": [
+        {
+          "trial": 1,
+          "attempt": 2,
+          "packets": 307,
+          "max_gap_ms": 64.725,
+          "channels": [
+            8
+          ],
+          "native_export_and_log_verified": true,
+          "review_status": "pending_review"
+        },
+        {
+          "trial": 2,
+          "attempt": 1,
+          "packets": 300,
+          "max_gap_ms": 29.648,
+          "channels": [
+            8
+          ],
+          "native_export_and_log_verified": true,
+          "review_status": "pending_review"
+        },
+        {
+          "trial": 3,
+          "attempt": 1,
+          "packets": 296,
+          "max_gap_ms": 48.549,
+          "channels": [
+            8
+          ],
+          "native_export_and_log_verified": true,
+          "review_status": "pending_review"
+        },
+        {
+          "trial": 4,
+          "attempt": 1,
+          "packets": 302,
+          "max_gap_ms": 44.128,
+          "channels": [
+            8
+          ],
+          "native_export_and_log_verified": true,
+          "review_status": "pending_review"
+        },
+        {
+          "trial": 5,
+          "attempt": 2,
+          "packets": 299,
+          "max_gap_ms": 97.848,
+          "channels": [
+            8
+          ],
+          "native_export_and_log_verified": true,
+          "review_status": "pending_review"
+        }
+      ],
+      "total_packets": 1504,
+      "max_gap_ms": 97.848,
+      "flagged_attempts": [
+        {
+          "recording_id": "Vaseem_fall_implementation01_fan_high_trial001_attempt01",
+          "flags": "gap_over_100ms"
+        },
+        {
+          "recording_id": "Vaseem_fall_implementation01_fan_high_trial005_attempt01",
+          "flags": "gap_over_100ms"
+        }
+      ],
+      "passed": true
+    }
+  ],
+  "original_403_manifest_rows_unchanged": true,
+  "original_2016_data_and_plan_checksums_unchanged": true,
+  "global_successful_captures": 400,
+  "global_flagged_attempts": 15,
+  "global_successful_packets": 120124,
+  "all_planned_trial_combinations_present": true,
+  "participants": {
+    "Prady": {
+      "successful": 100,
+      "flagged": 0
+    },
+    "Kowshik": {
+      "successful": 100,
+      "flagged": 3
+    },
+    "Pratham": {
+      "successful": 100,
+      "flagged": 5
+    },
+    "Vaseem": {
+      "successful": 100,
+      "flagged": 7
+    }
+  },
+  "activity_event_review": "pending_review",
+  "matched_surface_occupancy_controls": "pending",
+  "current_setup_and_assistance": "not_freshly_confirmed",
+  "git_publication": "new_blocks_not_pushed",
+  "previous_publication_commit": "b229fc3",
+  "inventory": "hardware\\diagnostics\\vaseem_completion_2026-12-15_checksums.csv",
+  "inventory_files": 537
+}

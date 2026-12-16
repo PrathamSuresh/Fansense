@@ -1,0 +1,86 @@
+{
+  "verified_utc": "2026-12-15T11:14:40.580101+00:00",
+  "active_captures": 400,
+  "participants": {
+    "Prady": {
+      "total": 100,
+      "passing": 100,
+      "flagged": 0,
+      "activities": {
+        "sit": 20,
+        "fall": 20,
+        "stand": 20,
+        "jump": 20,
+        "walk": 20
+      }
+    },
+    "Pratham": {
+      "total": 100,
+      "passing": 100,
+      "flagged": 0,
+      "activities": {
+        "sit": 20,
+        "stand": 20,
+        "walk": 20,
+        "jump": 20,
+        "fall": 20
+      }
+    },
+    "Kowshik": {
+      "total": 100,
+      "passing": 100,
+      "flagged": 0,
+      "activities": {
+        "sit": 20,
+        "stand": 20,
+        "jump": 20,
+        "walk": 20,
+        "fall": 20
+      }
+    },
+    "Vaseem": {
+      "total": 100,
+      "passing": 100,
+      "flagged": 0,
+      "activities": {
+        "sit": 20,
+        "stand": 20,
+        "walk": 20,
+        "jump": 20,
+        "fall": 20
+      }
+    }
+  },
+  "removed_failed_attempts": 15,
+  "removed_by_participant": {
+    "Vaseem": 7,
+    "Pratham": 5,
+    "Kowshik": 3
+  },
+  "archived_files": 75,
+  "archive": "logs/archived_failed/20261215_three_participants_d5e6785e0a",
+  "removed_recording_ids": [
+    "Kowshik_jump_implementation01_fan_high_trial002_attempt01",
+    "Kowshik_jump_implementation01_fan_high_trial004_attempt01",
+    "Kowshik_jump_implementation01_fan_medium_trial001_attempt01",
+    "Pratham_sit_implementation01_fan_high_trial001_attempt01",
+    "Pratham_stand_implementation01_fan_high_trial005_attempt01",
+    "Pratham_walk_implementation01_fan_high_trial005_attempt01",
+    "Pratham_walk_implementation01_fan_low_trial003_attempt01",
+    "Pratham_walk_implementation01_fan_medium_trial002_attempt01",
+    "Vaseem_fall_implementation01_fan_high_trial001_attempt01",
+    "Vaseem_fall_implementation01_fan_high_trial005_attempt01",
+    "Vaseem_fall_implementation01_fan_low_trial002_attempt01",
+    "Vaseem_fall_implementation01_fan_off_trial001_attempt01",
+    "Vaseem_stand_collection01_fan_off_trial004_attempt01",
+    "Vaseem_stand_collection01_fan_off_trial004_attempt02",
+    "Vaseem_walk_collection01_fan_low_trial002_attempt01"
+  ],
+  "surviving_capture_files_unchanged": 2000,
+  "original_manifest_and_plan_backed_up": true,
+  "all_planned_combinations_present": true,
+  "activity_event_review": "pending_review",
+  "matched_surface_occupancy_controls": "pending",
+  "git_publication": "cleanup_not_committed_or_pushed",
+  "checksum_inventory": "hardware/diagnostics/active_collection_2026-12-15_checksums.csv"
+}

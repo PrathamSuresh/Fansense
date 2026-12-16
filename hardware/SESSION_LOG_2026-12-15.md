@@ -590,3 +590,154 @@ The selected data paths retain byte-preserving Git attributes. Activity/event
 review and matched mattress/occupancy non-fall controls remain pending; this
 publication does not approve labels or claim model readiness. A separate
 DataHub package and local archives are outside this Git publication.
+
+## Vaseem remaining staged-fall blocks: preparation
+
+After reconnecting the board, equipment check
+`logs/receiver_validation_20261215_161320.*` passed: 1,497 packets in 15 seconds,
+99.8 rows/s, maximum gap 78.638 ms, zero malformed rows, restarts, invalid
+first words or queue drops. Every packet used room AP `0C:EF:15:FC:D8:2E`,
+channel 8, with receiver IP `192.168.0.11`.
+
+The user asked to get ready for Vaseem's falls. Verified the existing
+`implementation01` fall/off and fall/low blocks each contain five successful
+trials, with one retained flagged attempt per block. No medium/high native or
+export files or manifest entries exist, and no Python recorder is running.
+Vaseem has 90 passing captures plus five flagged attempts overall. Prepare
+medium next, then high: five fixed three-second captures per fan setting.
+
+Prepared and syntax-checked local launcher
+`logs/start_vaseem_fall_block_20261215.ps1`. It requires explicit setup notes,
+keeps participant/session identity, waits for operator Enter, separates recovery
+from capture and refuses to start another full block over existing attempts.
+Asked whether the same secured floor-level mattress/room layout is in place
+and whether someone is present to assist; current setup response is pending.
+The older Vaseem report confirmed a floor-level mattress but did not establish
+occupancy. No participant recorder was opened and no new Vaseem data was
+recorded during this preparation. Activity/event review and matched
+surface/occupancy non-fall controls remain pending.
+
+## Vaseem remaining falls: recorder opened
+
+The user subsequently requested starting the remaining trials without providing
+new surface/occupancy details. Continue the previously reported secured
+floor-level mattress and layout, recording current surface/occupancy/assistance
+as unconfirmed rather than assuming another person is present. The terminal
+instructs the operator to use that mattress setup and quit if it is unavailable.
+
+Opened `logs/start_vaseem_remaining_falls_20261215.ps1`. It starts medium first
+under `implementation01`, five three-second captures with operator Enter and
+recovery after STOP. After five passing medium trials, it prompts the operator
+to set fan high and opens the high block, which also waits for Enter. Stopping
+before medium is complete prevents high from starting. Original off/low data
+is retained; no existing medium/high attempts were present at launch.
+
+Console transcript: `logs/vaseem_fall_medium_console_20261215_163130.log`.
+The recorder is active and waiting for operator input; no new medium/high
+attempts were saved as of the initial readiness check. No capture has been
+automatically triggered, and no completion or quality pass is claimed yet.
+
+## Vaseem medium/high falls complete; all planned participant blocks collected
+
+The user requested the next block after completing medium. Verified medium
+trials001-005 attempt01: 298, 298, 296, 301 and 300 packets (1,493 total),
+maximum device gap 91.775 ms. All passed three-second acquisition, room-AP,
+native/export correspondence and companion-log checks. Audit:
+`logs/vaseem_fall_medium_20261215_audit.json`; console:
+`logs/vaseem_fall_medium_console_20261215_163130.log`.
+
+The existing launcher had already opened the high block and was waiting for
+operator Enter. Instructed the operator to set fan high before proceeding.
+Five successful high captures completed: trials001/005 attempt02 and
+trials002-004 attempt01, with 307, 300, 296, 302 and 299 packets (1,504 total),
+maximum successful gap 97.848 ms. Trial001 attempt01 had 296 packets with a
+142.935 ms gap; trial005 attempt01 had 300 packets with a 102.179 ms gap. Both
+remain saved and flagged `gap_over_100ms`; their retries passed. No thresholds
+were changed or attempts deleted.
+
+All successful new captures used `0C:EF:15:FC:D8:2E`, channel 8. Native/export
+mapping, manifest/summary identity, three-second durations and companion raw
+logs passed for both blocks. High audit: `logs/vaseem_fall_high_20261215_audit.json`;
+console: `logs/vaseem_fall_high_console_20261215_163624.log`. The high recorder
+exited with code 0, releasing COM3 and stopping traffic. Current physical
+surface/occupancy/assistance was not independently observed or freshly confirmed;
+the capture notes retain that uncertainty and the prior reported mattress setup.
+
+Completion report: `diagnostics/vaseem_completion_2026-12-15.json`. Vaseem now
+has 100 successful captures (30,166 successful packets) and seven flagged
+attempts. The two completed blocks add 10 passing captures plus two flagged
+attempts, 60 native/export/provenance files in total. His active storage holds
+107 native CSV/JSON/LOG sets and 107 export CSV/mapping sets (535 files).
+`diagnostics/vaseem_completion_2026-12-15_checksums.csv` inventories those files
+plus the current manifest and plan (537 entries).
+
+Checked global coverage against the plan: every participant/activity/fan/trial
+combination has exactly one passing capture. Prady, Pratham, Kowshik and Vaseem
+each have 100, for 400 passing captures and 120,124 successful packets overall,
+with 15 flagged attempts retained separately. All 403 previously published
+manifest rows are unchanged, and all 2,016 previously published data/plan files
+other than the intentionally extended manifest retain their original checksums.
+
+No planned acquisition block is missing. Activity/event review and matched
+non-fall controls for the mattress/occupancy setup remain pending; technical
+checks do not establish model readiness. These new blocks, updated manifest
+and completion reports are saved locally and have not been committed or pushed.
+
+## User-requested failed-attempt cleanup: Vaseem, Kowshik and Pratham
+
+The user requested checking all five activities for Vaseem, Kowshik and
+Pratham and removing extra failed attempts above their 100 planned captures.
+Before cleanup: Vaseem 107 attempts (100 passing, seven flagged), Kowshik 103
+(100 passing, three flagged), Pratham 105 (100 passing, five flagged). Every
+flagged attempt had a passing replacement for its participant/session/activity/
+fan/trial key. Prady already had exactly 100 passing recordings.
+
+Archived all 15 flagged attempts before removing them from active storage:
+75 files, including native CSV/JSON/LOG and export CSV/mapping pairs. Recovery
+archive: `logs/archived_failed/20261215_three_participants_d5e6785e0a/`. It
+contains byte-verified file copies at their original repository-relative paths,
+the original full 415-attempt manifest and collection plan, the 15 removed
+manifest rows, a prepared 400-row manifest, checksum inventory and restoration
+instructions. Only after every backup matched SHA256 were the 75 active files
+removed and the manifest replaced. No passing recording was renumbered or
+rewritten; surviving attempt IDs and provenance are preserved.
+
+Verified the resulting active storage and manifest: exactly 400 passing
+recordings, 100 per participant, 20 per activity and five per activity/fan
+combination. No flagged rows or orphan recording/export files remain in the
+active participant folders. All 2,000 surviving files match their pre-cleanup
+SHA256 checksums, including Prady's unchanged profile. The collection plan is
+unchanged and all surviving manifest row field values match the originals.
+
+Current evidence:
+
+- `diagnostics/active_collection_2026-12-15.json`: cleanup totals and archive
+  provenance.
+- `diagnostics/active_collection_2026-12-15_checksums.csv`: all 2,000 active
+  recording/export files plus the current manifest and plan (2,002 entries).
+
+Older publication/completion audits and inventories describe their original
+snapshots, including failed attempts; they are historical evidence rather
+than the current active inventory. This cleanup does not rewrite published
+Git history. The working-tree removals, updated manifest, remaining Vaseem
+captures and new reports have not been committed or pushed. The unrelated
+notebook metadata edit remains untouched. Activity/event review and matched
+surface/occupancy non-fall controls remain pending.
+
+## Active recording router-source audit after cleanup
+
+At the user's request, checked every active native CSV, converted CSV and
+companion raw log against router BSSID `0C:EF:15:FC:D8:2E`. All 400 recordings
+(100 per participant) and 120,124 native packets use that same source. Packet
+counts, IDs and source MACs agree between native files, exports and raw logs;
+the active native/export CSV inventory exactly matches the manifest. No
+source mismatch was found.
+
+Kowshik: 29,948 packets on channel 8. Prady: 29,973 packets on channel 9.
+Pratham: 30,037 packets on channel 9. Vaseem: 27,169 packets on channel 9 and
+2,997 on channel 8 (30,166 total). The router channel changed between sessions;
+the measured BSSID stayed the same. Historical local archives and removed
+failed attempts were outside this active-dataset audit.
+
+Evidence: `diagnostics/active_router_source_audit_2026-12-15.json`. No recording
+files were changed. Audit and cleanup changes remain local and unpushed.

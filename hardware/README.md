@@ -12,7 +12,18 @@ requires updating that BSSID and rebuilding/flashing the firmware. Wi-Fi
 credentials remain in the local ignored configuration.
 See the [15 December connection verification](SESSION_LOG_2026-12-15.md).
 
-15 December local collection update: Kowshik completed all 100 planned
+Current active dataset after the user-requested cleanup on 15 December:
+Prady, Pratham, Kowshik and Vaseem each have exactly 100 passing recordings,
+20 per activity and five per activity/fan combination (400 total). All 15
+failed extra attempts were removed from active files and the manifest, with
+verified recovery copies under ignored `logs/archived_failed/`. The 2,000
+surviving recording/export files retain their checksums. See the
+[active dataset report](diagnostics/active_collection_2026-12-15.json) and
+[current SHA256 inventory](diagnostics/active_collection_2026-12-15_checksums.csv).
+The cleanup and final Vaseem blocks are local changes and have not been pushed.
+Activity/event review and matched non-fall controls remain pending.
+
+Earlier 15 December collection update, before cleanup: Kowshik completed all 100 planned
 three-second recordings (five trials per activity/fan combination), with
 29,948 packets passing capture checks. Three failed jumping attempts remain
 saved and flagged alongside their successful retries. Native/export and raw-log
@@ -27,6 +38,21 @@ mapping provenance, with a [verification report](diagnostics/collection_2026-12-
 and [SHA256 inventory](diagnostics/collection_2026-12-15_checksums.csv).
 All activity/event reviews remain pending; this snapshot is not approved
 training data. Vaseem's remaining medium/high staged-fall blocks are absent.
+
+Local completion before cleanup on 15 December: Vaseem's medium/high staged-fall blocks
+are now recorded and verified, bringing him to 100 passing captures and seven
+flagged attempts. All four participants now have their 100 planned passing
+captures (400 total); no planned acquisition block remains missing. See the
+[completion report](diagnostics/vaseem_completion_2026-12-15.json) and
+[Vaseem checksum inventory](diagnostics/vaseem_completion_2026-12-15_checksums.csv).
+These final blocks and the updated manifest are local changes following the
+403-attempt Git publication snapshot above; they have not yet been pushed.
+Activity/event review and matched surface/occupancy non-fall controls remain
+pending.
+
+The publication and completion reports above describe historical snapshots
+that retain failed attempts. Use the active dataset report and inventory for
+the current 400-recording collection after cleanup.
 
 ## Current collection workflow (7 December)
 
