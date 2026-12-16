@@ -104,3 +104,26 @@ No new recordings are possible soon, so we checked whether falls can be detected
 - Main false alarms: walking (0.13 in personal_scratch).
 
 **Caveats for the report:** one seed; 15 test falls per person; the event-centring uses the trial's most active moment, which a live system would get from a motion detector or a sliding window; labels not checked trial by trial.
+
+## 11. Ideas borrowed from Punarvaani: seeds, bootstrap intervals, licence, README (12:15–1 am, 17 Dec)
+
+We compared our repository with another class project (Punarvaani, Hindi lip reading, a fork of the published VALLR code). Their strengths we adopted: repeated seeds, bootstrap confidence intervals, paired comparisons, error analysis, a licence and a more readable README.
+
+**Notebook 30** (`notebooks/30_cnn_lstm_fansense_seeds_bootstrap.ipynb`, helper `src/evaluation/bootstrap.py`, new files): notebook 29's 16 models retrained with seeds 7 and 123 (48 models in total; checkpoints `best_model_fansense_personal_seed7_*` / `_seed123_*`, results in `results/CNN_LSTM/fansense_personal_seed7/`, `_seed123/`, summary tables in `results/CNN_LSTM/fansense_personal_seeds/`). The 300 test trials are resampled 2,000 times within each person; seeds are averaged inside each resample.
+
+| Condition (mean ± seed spread [95% interval]) | Fall recall | Fall F1 | False alarm rate |
+|---|---|---|---|
+| Other people only, scratch | 0.40 ± 0.04 [0.31, 0.49] | 0.43 ± 0.06 [0.34, 0.51] | 0.12 ± 0.06 [0.09, 0.15] |
+| Other people only, from WiFall | 0.47 ± 0.05 [0.35, 0.59] | 0.42 ± 0.02 [0.32, 0.51] | 0.19 ± 0.01 [0.15, 0.24] |
+| **+ fan-off calibration, scratch** | **0.74 ± 0.05 [0.64, 0.84]** | **0.67 ± 0.03 [0.58, 0.75]** | **0.12 ± 0.04 [0.09, 0.15]** |
+| + calibration, from WiFall | 0.68 ± 0.02 [0.57, 0.79] | 0.63 ± 0.03 [0.53, 0.71] | 0.12 ± 0.02 [0.08, 0.16] |
+
+- Calibration: +0.25 F1 [0.18, 0.32], better in 100% of resamples (also with WiFall weights: +0.21 [0.12, 0.30]).
+- WiFall weights: no gain (−0.05 F1 [−0.12, +0.02] with calibration; +0.07 false alarms [0.04, 0.10] without).
+- Fan (calibrated, scratch): recall low 0.95 [0.90, 1.00] · medium 0.62 [0.44, 0.78] · high 0.67 [0.47, 0.84]. The low-fan interval does not overlap the medium one.
+- Per person F1 (calibrated, scratch): Kowshik 0.60, Prady 0.83, Pratham 0.74, Vaseem 0.45 (wide intervals).
+- Single runs vary a lot between seeds (e.g. Kowshik, other people only: recall 0.13 / 0.67 / 0.93), so notebook 29's single-seed numbers (F1 0.70) should not be quoted alone; quote notebook 30.
+
+**Licence (team decision):** code, notebooks and docs under **MIT** (`LICENSE`); our recordings in `data/raw/FanSense/` and files built from them under **CC BY-NC 4.0** (`LICENSE-DATA.md`). Third-party parts keep their terms (ESP-CSI firmware and CSI-BERT2 Apache 2.0, ESP-Fi HAR CC BY 4.0). WiFall and CSI-HAR state no licence on their pages; they are not redistributed.
+
+**README rewritten** in the style of Punarvaani's: badges, highlights table, pipeline diagram, one section per phase (WiFall, transfer learning, hardware, own data with notebook 30's intervals), quickstart, updated repository tree, licence, citation (BibTeX) and references (ESP-CSI added). The old hardware status (CSI stalls of 4 Dec) was out of date and is replaced by the finished 400-recording setup. Step-by-step details that were in the old README remain in `docs/PIPELINE_GUIDE.md`, `docs/BUILD_WIFALL_DATASET_GUIDE.md` and `hardware/README.md`.

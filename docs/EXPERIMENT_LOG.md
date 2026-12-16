@@ -294,7 +294,7 @@ Pretrain on other Wi-Fi CSI datasets (all mapped to fall / not fall, split by pe
 
 ---
 
-## 11. FanSense own data (16–17 Dec) · notebooks 26–29, `src/evaluation/fansense_breakdown.py`
+## 11. FanSense own data (16–17 Dec) · notebooks 26–30, `src/evaluation/fansense_breakdown.py`
 
 **Data:** 400 FanSense recordings (Kowshik, Prady, Pratham, Vaseem × fall/jump/sit/stand/walk × fan off/low/medium/high × 5 trials of 3 s), all marked `approved` in `trial_manifest.csv` on 16 Dec without a per-trial check of the activity. Same 100-packet windows, stride 50, as WiFall (≈4–5 windows per trial; every window inherits the trial's label).
 - `data/processed/FanSense_training`: `python src/build_fansense_dataset.py --mode training --output data/processed/FanSense_training`. Split by person: **Kowshik + Vaseem train (935 windows, 183 fall) · Prady val (459, 93 fall) · Pratham test (473, 97 fall)**. z-score fitted on the training people.
@@ -353,6 +353,24 @@ Mean packet-to-packet change of the normalised windows, per activity (training p
 - **Conclusion:** fixing the window labels turns an unusable result (F2/F3, F1 ≤ 0.20) into F1 0.49 on unseen people, and 25 fan-off calibration trials raise it to 0.70. Detection drops with the fan at medium/high. WiFall pretraining does not help here.
 - **Caveats:** one seed; small numbers; event centring needs a motion trigger in a live system. Two earlier split designs were discarded (block leakage; checkpoint chosen on test-person data), see the 16 Dec session log, section 10.
 - **Files:** `results/CNN_LSTM/fansense_personal_run1/`, `checkpoints/CNN_LSTM/best_model_fansense_personal_run1_*.pth`
+
+### F5 · F4 with 3 seeds + bootstrap intervals · `fansense_personal_seed7`, `fansense_personal_seed123` (notebook 30)
+- **Question:** are F4's results robust to the seed and to which test trials happen to be in the set?
+- **Settings:** F4 unchanged, seeds 42 (= F4), 7 and 123: 48 models. 95% intervals from 2,000 resamples of the 300 test trials (within each person), seeds averaged inside each resample; paired differences use the same resamples. Code: `src/evaluation/bootstrap.py`.
+- **Test (mean over seeds ± seed sd [95% interval]):**
+
+| Condition | Fall recall | Precision | Fall F1 | False alarm rate |
+|---|---|---|---|---|
+| cross_scratch | 0.40 ± 0.04 [0.31, 0.49] | 0.48 ± 0.14 [0.38, 0.59] | 0.43 ± 0.06 [0.34, 0.51] | 0.12 ± 0.06 [0.09, 0.15] |
+| cross_wifall | 0.47 ± 0.05 [0.35, 0.59] | 0.38 ± 0.01 [0.28, 0.48] | 0.42 ± 0.02 [0.32, 0.51] | 0.19 ± 0.01 [0.15, 0.24] |
+| **personal_scratch** | **0.74 ± 0.05 [0.64, 0.84]** | **0.62 ± 0.08 [0.52, 0.72]** | **0.67 ± 0.03 [0.58, 0.75]** | **0.12 ± 0.04 [0.09, 0.15]** |
+| personal_wifall | 0.68 ± 0.02 [0.57, 0.79] | 0.59 ± 0.04 [0.47, 0.69] | 0.63 ± 0.03 [0.53, 0.71] | 0.12 ± 0.02 [0.08, 0.16] |
+
+  - Paired: personal_scratch − cross_scratch F1 **+0.25 [0.18, 0.32]** (100% of resamples); personal_wifall − personal_scratch F1 −0.05 [−0.12, 0.02]; cross_wifall − cross_scratch false alarms +0.07 [0.04, 0.10].
+  - By fan (personal_scratch) fall recall: low 0.95 [0.90, 1.00] · medium 0.62 [0.44, 0.78] · high 0.67 [0.47, 0.84].
+  - By person F1 (personal_scratch): Kowshik 0.60 · Prady 0.83 · Pratham 0.74 · Vaseem 0.45.
+- **Conclusion:** F4's conclusions hold with 3 seeds: calibration clearly helps, WiFall weights do not, recall drops when the fan is above low. Single seeds vary a lot per person, so quote these numbers rather than F4's.
+- **Files:** `results/CNN_LSTM/fansense_personal_seeds/` (summary_bootstrap.csv, paired_differences.csv, by_person_f1.csv, by_fan.csv, predicted_fall_share_by_activity.csv, test_predictions_all_seeds.csv), checkpoints `best_model_fansense_personal_{run1,seed7,seed123}_*.pth`
 
 ---
 

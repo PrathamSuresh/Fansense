@@ -1,0 +1,5 @@
+condition,fall,jump,sit,stand,walk
+cross_scratch,0.4,0.09,0.09,0.08,0.23
+cross_wifall,0.47,0.18,0.16,0.22,0.22
+personal_scratch,0.74,0.03,0.08,0.1,0.26
+personal_wifall,0.68,0.06,0.04,0.12,0.26
