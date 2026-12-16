@@ -1,0 +1,17 @@
+condition,target,windows,falls,fall_recall,fall_precision,fall_f1,false_alarm_rate,accuracy,auc
+cross_scratch,Kowshik,75,15,0.133,0.4,0.2,0.05,0.787,0.797
+cross_wifall,Kowshik,75,15,0.6,0.22,0.321,0.533,0.493,0.52
+personal_scratch,Kowshik,75,15,0.467,0.583,0.519,0.083,0.827,0.837
+personal_wifall,Kowshik,75,15,0.467,0.28,0.35,0.3,0.653,0.686
+cross_scratch,Prady,75,15,0.733,0.786,0.759,0.05,0.907,0.941
+cross_wifall,Prady,75,15,0.4,1.0,0.571,0.0,0.88,0.949
+personal_scratch,Prady,75,15,1.0,0.789,0.882,0.067,0.947,0.988
+personal_wifall,Prady,75,15,0.8,0.923,0.857,0.017,0.947,0.989
+cross_scratch,Pratham,75,15,0.667,0.769,0.714,0.05,0.893,0.947
+cross_wifall,Pratham,75,15,0.4,0.462,0.429,0.117,0.787,0.87
+personal_scratch,Pratham,75,15,0.933,0.7,0.8,0.1,0.907,0.958
+personal_wifall,Pratham,75,15,0.933,0.56,0.7,0.183,0.84,0.884
+cross_scratch,Vaseem,75,15,0.0,0.0,0.0,0.033,0.773,0.827
+cross_wifall,Vaseem,75,15,0.267,0.571,0.364,0.05,0.813,0.772
+personal_scratch,Vaseem,75,15,0.333,0.833,0.476,0.017,0.853,0.911
+personal_wifall,Vaseem,75,15,0.4,0.667,0.5,0.05,0.84,0.914

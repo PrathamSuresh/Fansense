@@ -1,0 +1,5 @@
+condition,windows,falls,fall_recall,fall_precision,fall_f1,false_alarm_rate,accuracy,auc
+cross_scratch,300,60,0.383,0.676,0.489,0.046,0.84,0.828
+cross_wifall,300,60,0.417,0.373,0.394,0.175,0.743,0.751
+personal_scratch,300,60,0.683,0.719,0.701,0.067,0.883,0.898
+personal_wifall,300,60,0.65,0.542,0.591,0.138,0.82,0.881

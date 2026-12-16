@@ -294,7 +294,7 @@ Pretrain on other Wi-Fi CSI datasets (all mapped to fall / not fall, split by pe
 
 ---
 
-## 11. FanSense own data (16 Dec) · notebooks 26–28, `src/evaluation/fansense_breakdown.py`
+## 11. FanSense own data (16–17 Dec) · notebooks 26–29, `src/evaluation/fansense_breakdown.py`
 
 **Data:** 400 FanSense recordings (Kowshik, Prady, Pratham, Vaseem × fall/jump/sit/stand/walk × fan off/low/medium/high × 5 trials of 3 s), all marked `approved` in `trial_manifest.csv` on 16 Dec without a per-trial check of the activity. Same 100-packet windows, stride 50, as WiFall (≈4–5 windows per trial; every window inherits the trial's label).
 - `data/processed/FanSense_training`: `python src/build_fansense_dataset.py --mode training --output data/processed/FanSense_training`. Split by person: **Kowshik + Vaseem train (935 windows, 183 fall) · Prady val (459, 93 fall) · Pratham test (473, 97 fall)**. z-score fitted on the training people.
@@ -334,7 +334,25 @@ Mean packet-to-packet change of the normalised windows, per activity (training p
 - Even the single most active window of each FanSense fall trial is no more active than an average non-fall window for the training people (Kowshik + Vaseem: 0.238 vs 0.236). For Prady and Pratham the fall is a bit clearer (0.294 / 0.340 vs ~0.25).
 - Differences between people are larger than differences between activities, so the models learn the people and memorise the training set (train accuracy ~0.97).
 - **Conclusion:** the problem is the recordings, not the models. Fine-tuning cannot help while the training people's falls are not visible in the CSI.
-- **Decision:** CSI-BERT2 (notebook 28) not run yet; check the collection setup first (see `docs/SESSION_LOG_2026-12-16.md`).
+- **Decision:** CSI-BERT2 (notebook 28) not run yet. Fix the window labels first (done in F4).
+
+### F4 · CNN-LSTM, event-centred windows, leave-one-person-out, fan-off calibration · `fansense_personal_run1` (notebook 29)
+- **Question:** with labels fixed (one window centred on the movement) and level removed, can the CNN-LSTM detect falls of an unseen person, and does a short calibration with the fan off help when the fan is on?
+- **Settings:** CL3 model and training settings. One window per trial centred on its most active moment (±10/±20 shifts for training); per-window mean removed. Leave-one-person-out: test = person's fan low/medium/high trials (75, 15 falls); calibration = their fan-off trials (25), personal conditions only; train = other people trials 1–4; val = other people trial 5. Scratch lr 1e-3, from-WiFall lr 1e-4. Code: `src/data/fansense_peak_windows.py`, `src/training/fansense_personal.py`.
+- **Test (all 4 people, 300 trials, 60 falls):**
+
+| Condition | Fall recall | Precision | Fall F1 | False alarm rate | AUC |
+|---|---|---|---|---|---|
+| cross_scratch | 0.38 | 0.68 | 0.49 | 0.05 | 0.83 |
+| cross_wifall | 0.42 | 0.37 | 0.39 | 0.18 | 0.75 |
+| **personal_scratch** | **0.68** | **0.72** | **0.70** | **0.07** | **0.90** |
+| personal_wifall | 0.65 | 0.54 | 0.59 | 0.14 | 0.88 |
+
+  - Per person fall F1 (personal_scratch): Kowshik 0.52 · Prady 0.88 · Pratham 0.80 · Vaseem 0.48.
+  - By fan (personal_scratch): fall recall low 0.95 · medium 0.50 · high 0.60; false alarm rate 0.05 / 0.05 / 0.10 (20 falls per setting).
+- **Conclusion:** fixing the window labels turns an unusable result (F2/F3, F1 ≤ 0.20) into F1 0.49 on unseen people, and 25 fan-off calibration trials raise it to 0.70. Detection drops with the fan at medium/high. WiFall pretraining does not help here.
+- **Caveats:** one seed; small numbers; event centring needs a motion trigger in a live system. Two earlier split designs were discarded (block leakage; checkpoint chosen on test-person data), see the 16 Dec session log, section 10.
+- **Files:** `results/CNN_LSTM/fansense_personal_run1/`, `checkpoints/CNN_LSTM/best_model_fansense_personal_run1_*.pth`
 
 ---
 

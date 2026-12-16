@@ -75,3 +75,32 @@ No new recordings are possible soon, so we checked whether falls can be detected
 - Per-fan AUCs vary a lot (0.59–1.00) but each is based on only 5 fall trials, so they are not reliable yet.
 
 **Proposed way forward with the existing data:** keep the cross-person result as an honest finding (domain gap), and add a **personalised / few-shot** setting: train on the other people plus a few trials of the target person, test on that person's remaining trials (split by trial, never by window). Also try labelling only the window that contains the fall.
+
+## 10. Notebook 29: event-centred windows + leave-one-person-out + fan-off calibration (12–12:30 am, 17 Dec)
+
+**New files:** `notebooks/29_cnn_lstm_fansense_personal.ipynb`, `src/data/fansense_peak_windows.py`, `src/training/fansense_personal.py` (new files only; nothing existing changed). Results `results/CNN_LSTM/fansense_personal_run1/` (`overall.csv`, `per_person.csv`, `test_predictions.csv`, `histories/`), 16 checkpoints `checkpoints/CNN_LSTM/best_model_fansense_personal_run1_<condition>_<person>.pth`. Decoded recordings cached in `data/processed/FanSense_amplitude/recordings.pkl` (git-ignored). The notebook loads the saved checkpoints; set `RETRAIN = True` to retrain all 16 (~10 min).
+
+**What changed from notebook 27** (model and training settings unchanged from CNN-LSTM `binary_run1`):
+- One 100-packet window per trial, centred on its most active moment (same rule for every activity); training also uses ±10 / ±20-packet shifts.
+- Each window's per-subcarrier average removed, so absolute signal level (which could identify a recording block) is not available.
+- Leave-one-person-out. Test = test person's fan-on trials (low/medium/high, 75 trials, 15 falls). Calibration = their fan-off trials (25, 5 falls), only in "personal" conditions. Train = other people's trials 1–4. Validation = other people's trial 5: no test-person data used to choose checkpoints.
+
+**Two earlier versions were discarded on the way** (not reported as results):
+- Calibration trial 1 / validation trial 2 / test trials 3–5 of the same person: test AUC 0.98, but calibration and test trials came from the same recording blocks.
+- Validation on the test person's fan-low trials: recall ~0.9 even without calibration, but the checkpoint was being chosen with test-person data. With validation on other people (final version) the same conditions drop a lot, so that number was optimistic.
+
+**Results, all 4 test people together (300 test trials, 60 falls):**
+
+| Condition | Fall recall | Fall precision | Fall F1 | False alarm rate | AUC |
+|---|---|---|---|---|---|
+| Other people only, from scratch | 0.38 | 0.68 | 0.49 | 0.05 | 0.83 |
+| Other people only, from WiFall | 0.42 | 0.37 | 0.39 | 0.18 | 0.75 |
+| **+ fan-off calibration, from scratch** | **0.68** | **0.72** | **0.70** | **0.07** | **0.90** |
+| + fan-off calibration, from WiFall | 0.65 | 0.54 | 0.59 | 0.14 | 0.88 |
+
+- Per test person (fall F1, best condition personal_scratch): Kowshik 0.52, Prady 0.88, Pratham 0.80, Vaseem 0.48.
+- **By fan setting** (personal_scratch, calibrated with fan off): fall recall **0.95 at low, 0.50 at medium, 0.60 at high**; false alarm rate 0.05 / 0.05 / 0.10. Only 20 falls per fan setting, but it matches the project's question: a stronger fan makes falls harder to detect.
+- **Starting from WiFall weights did not help** on our data (worse than from scratch in both settings).
+- Main false alarms: walking (0.13 in personal_scratch).
+
+**Caveats for the report:** one seed; 15 test falls per person; the event-centring uses the trial's most active moment, which a live system would get from a motion detector or a sliding window; labels not checked trial by trial.
