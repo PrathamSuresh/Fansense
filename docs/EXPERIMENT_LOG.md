@@ -294,6 +294,50 @@ Pretrain on other Wi-Fi CSI datasets (all mapped to fall / not fall, split by pe
 
 ---
 
+## 11. FanSense own data (16 Dec) · notebooks 26–28, `src/evaluation/fansense_breakdown.py`
+
+**Data:** 400 FanSense recordings (Kowshik, Prady, Pratham, Vaseem × fall/jump/sit/stand/walk × fan off/low/medium/high × 5 trials of 3 s), all marked `approved` in `trial_manifest.csv` on 16 Dec without a per-trial check of the activity. Same 100-packet windows, stride 50, as WiFall (≈4–5 windows per trial; every window inherits the trial's label).
+- `data/processed/FanSense_training`: `python src/build_fansense_dataset.py --mode training --output data/processed/FanSense_training`. Split by person: **Kowshik + Vaseem train (935 windows, 183 fall) · Prady val (459, 93 fall) · Pratham test (473, 97 fall)**. z-score fitted on the training people.
+- `data/processed/FanSense_eval_wifallnorm`: `--mode evaluation --normalizer data/processed/WiFall/normalization_stats.npz`, all 1,867 windows, WiFall normalisation (for zero-shot).
+
+### F1 · zero-shot · `fansense_zeroshot` (notebook 26)
+- **Question:** do the WiFall models work on our room, router and fan with no training on our data?
+- **Settings:** WiFall CNN-LSTM `binary_run1` and CSI-BERT2 `binary_run1`, unchanged. Sanity check: the CNN-LSTM checkpoint still gives 111/121 falls on WiFall's test set.
+- **Test (all 4 people):** CNN-LSTM fall recall **0.00** (predicts "not fall" for every window). CSI-BERT2 fall recall 0.14 · precision 0.19 · F1 0.16 · false alarm rate 0.16.
+- **Test (Pratham only):** CNN-LSTM recall 0.00. CSI-BERT2 recall 0.08 · F1 0.13 · false alarm rate 0.06.
+- **Conclusion:** the WiFall models do not transfer at all.
+
+### F2 · CNN-LSTM from scratch · `fansense_scratch_run1` (notebook 27)
+- **Settings:** as CL3 (`binary_run1`): dropout 0.3, `use_diff`, `augment`, Adam lr 1e-3, wd 1e-4, patience 10. Class weights 0.62 / 2.55.
+- **Training:** stopped at epoch 11, best epoch 1. Train accuracy 0.87 at best (max 0.98). Val loss rose from epoch 1.
+- **Val (Prady):** predicts "not fall" for all 459 windows; fall recall 0.00.
+- **Test (Pratham):** fall recall 0.11 · precision 1.00 · F1 0.20 · false alarm rate 0.00 · accuracy 0.82.
+
+### F3 · CNN-LSTM fine-tuned from WiFall · `fansense_ft_run1` (notebook 27)
+- **Settings:** starts from WiFall `binary_run1` weights; Adam lr 1e-4 (as notebooks 13–15, 19–21); otherwise as F2.
+- **Training:** stopped at epoch 11, best epoch 1. Train accuracy 0.52 at best (max 0.94).
+- **Val (Prady):** fall recall 0.25 · precision 0.44.
+- **Test (Pratham):** fall recall 0.10 · precision 0.36 · F1 0.16 · false alarm rate 0.05 · accuracy 0.78.
+
+### Why everything fails: falls barely show in the signal (diagnostic, 16 Dec)
+Mean packet-to-packet change of the normalised windows, per activity (training people):
+
+| Activity | WiFall train | FanSense train |
+|---|---|---|
+| fall | **0.461** (highest) | **0.219** (lowest) |
+| jump | 0.285 | 0.242 |
+| sit | 0.267 | 0.221 |
+| stand | 0.411 | 0.226 |
+| walk | 0.343 | 0.253 |
+
+- In WiFall a fall is the most "active" window; in FanSense the activities are almost indistinguishable, and falls look stillest.
+- Even the single most active window of each FanSense fall trial is no more active than an average non-fall window for the training people (Kowshik + Vaseem: 0.238 vs 0.236). For Prady and Pratham the fall is a bit clearer (0.294 / 0.340 vs ~0.25).
+- Differences between people are larger than differences between activities, so the models learn the people and memorise the training set (train accuracy ~0.97).
+- **Conclusion:** the problem is the recordings, not the models. Fine-tuning cannot help while the training people's falls are not visible in the CSI.
+- **Decision:** CSI-BERT2 (notebook 28) not run yet; check the collection setup first (see `docs/SESSION_LOG_2026-12-16.md`).
+
+---
+
 ## Template
 
 ```

@@ -1,0 +1,66 @@
+# FanSense session log: 16 Dec 2026 (evening, ~10 pm – midnight)
+
+Model-side session (Pratham + Claude): first training runs on our own FanSense recordings. Results per run are in [EXPERIMENT_LOG.md](EXPERIMENT_LOG.md), section 11.
+
+## 1. Dataset complete
+
+- Pulled `bfde2f4` "Complete dataset" (Kowshik) and `960e1aa` "Add Vaseem December 15 fall recordings". The first pull was missing Vaseem's fall / fan medium and fan high trials (10 recordings); the second commit added them.
+- Checked: all **400** recordings in `data/raw/FanSense/trial_manifest.csv` have their raw CSV and converted export; exactly 5 trials for each of the 80 person × activity × fan combinations; packet counts agree between raw file, export and manifest (283–309 packets each, 120,124 in total).
+- Note: `git status` said "up to date" before the pull because it compares with the local copy of `origin/main`, which only updates on `git fetch` / `git pull`. Run `git fetch` first to see new work.
+
+## 2. All recordings approved
+
+- `build_fansense_dataset.py` only uses trials whose manifest `review_status` is `approved`; all 400 were `pending_review`.
+- Pratham decided to approve all 400 without a per-trial check of the activity. All 400 rows changed to `approved`; `--check-only` now includes 400 of 400.
+- **For the report:** labels are the activity each person was asked to do; nobody checked afterwards that every trial was done as instructed.
+- `data/raw/` is in `.gitignore`, so `git add` on the manifest prints a warning, but the file is already tracked and is staged anyway.
+
+## 3. Datasets built (same settings as WiFall)
+
+- `data/processed/FanSense_training` (`--mode training`): 100-packet windows, stride 50, z-score fitted on training people. Split by person: **Kowshik + Vaseem train (935 windows), Prady val (459), Pratham test (473)**. About 20% of windows are falls (WiFall binary was ~50%), handled with class weights.
+- `data/processed/FanSense_eval_wifallnorm` (`--mode evaluation --normalizer data/processed/WiFall/normalization_stats.npz`): all 1,867 windows with WiFall's normalisation, for zero-shot testing.
+- Both folders are git-ignored like the other processed data; rebuild with the commands above (about 2–3 min each).
+
+## 4. Plan agreed
+
+Two models (CNN-LSTM, the best fall recall on WiFall; CSI-BERT2, the best balance), three conditions each, all tested on the same person (Pratham):
+- **Zero-shot:** WiFall-trained model, no training on FanSense.
+- **From scratch:** random weights, trained only on FanSense.
+- **Fine-tuned:** WiFall weights, then trained on FanSense.
+
+Later: leave-one-person-out for the final numbers. ResNet-18, plain CNN and LSTM left out.
+
+## 5. New files
+
+- `notebooks/26_fansense_zero_shot.ipynb`: both WiFall models on all FanSense windows; scores for all people and for Pratham, per person, per fan setting, and share of each activity predicted as fall.
+- `notebooks/27_cnn_lstm_fansense.ipynb`: CNN-LSTM, A from scratch (lr 1e-3) and B fine-tuned from `binary_run1` (lr 1e-4); same settings as CL3; summary table against zero-shot.
+- `notebooks/28_csi_bert2_fansense.ipynb`: CSI-BERT2, A from scratch (random weights) and B fine-tuned from WiFall `binary_run1`; same optimiser as notebook 23. **Not run yet.**
+- `src/evaluation/fansense_breakdown.py`: helper for notebooks 26–28 (predictions, fall scores, breakdown by person and fan setting, activity share flagged as fall). New file; no existing code changed.
+- Results: `results/CNN_LSTM/fansense_zeroshot/`, `fansense_scratch_run1/`, `fansense_ft_run1/`, `results/CNN_LSTM/fansense_summary.csv`, `results/CSI_BERT2/fansense_zeroshot/`, `results/zeroshot_fansense_summary.csv`. Checkpoints `checkpoints/CNN_LSTM/best_model_fansense_scratch_run1.pth` and `best_model_fansense_ft_run1.pth`.
+- Notebooks 26 and 27 were run by Claude in a Linux workspace on a copy of the data, so printed paths start with `/sessions/...`. Re-running them in VS Code on the laptop gives the same numbers with local paths.
+
+## 6. Results (test person Pratham, 473 windows, 97 falls)
+
+| Model | Condition | Fall recall | Fall precision | Fall F1 | False alarm rate |
+|---|---|---|---|---|---|
+| CNN-LSTM | zero-shot | 0.00 | – | 0.00 | 0.00 |
+| CNN-LSTM | from scratch | 0.11 | 1.00 | 0.20 | 0.00 |
+| CNN-LSTM | fine-tuned from WiFall | 0.10 | 0.36 | 0.16 | 0.05 |
+| CSI-BERT2 | zero-shot | 0.08 | 0.28 | 0.13 | 0.06 |
+
+On WiFall the same CNN-LSTM catches 0.92 of falls. Here, every version misses almost all falls. Both trained CNN-LSTMs memorise the training people (train accuracy ~0.97) and predict almost no falls on Prady (validation).
+
+## 7. Why: the falls barely show in our CSI
+
+- In WiFall, fall windows have the largest packet-to-packet change of all activities (0.46 vs 0.27–0.41). In FanSense they have the smallest (0.22 vs 0.22–0.25): all five activities look almost the same.
+- Even the most active window of each fall trial is no more active than an average non-fall window for the training people (Kowshik + Vaseem: 0.238 vs 0.236). For Prady and Pratham the fall stands out a little (0.294 / 0.340 vs ~0.25).
+- The fall usually peaks around packet 120–160 of ~300, so in each 3 s fall trial only 1–2 of the 4–5 windows contain the fall; the rest show standing or lying still but are labelled "fall".
+- So the models have nothing reliable to learn; differences between people are bigger than between activities.
+
+## 8. Next steps (to decide as a team)
+
+1. **Check the recording setup before more training.** Where were the router, the ESP32 and the person? A fall should happen between and close to the router–ESP32 line. Compare Kowshik / Vaseem sessions (weak signal) with Prady / Pratham (a bit stronger); the channel also changed (Kowshik on channel 8, others mostly 9).
+2. **Plot a few fall and sit trials per person** (amplitude over time) to see whether the fall is visible at all.
+3. **Label only the window(s) that contain the fall**, or use one window centred on the most active part of each trial, instead of labelling all 4–5 windows "fall".
+4. Leave-one-person-out to see whether any person's falls can be detected.
+5. Run notebook 28 (CSI-BERT2) only after 1–3; it takes hours on the laptop CPU (use Colab / college GPUs).

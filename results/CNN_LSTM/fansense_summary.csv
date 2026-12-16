@@ -1,0 +1,4 @@
+condition,windows,falls,fall_recall,fall_precision,fall_f1,false_alarm_rate,accuracy
+"zero-shot (WiFall only, nb 26)",473,97,0.0,,0.0,0.0,0.795
+from scratch (FanSense only),473,97,0.113,1.0,0.204,0.0,0.818
+fine-tuned from WiFall,473,97,0.103,0.357,0.16,0.048,0.778
