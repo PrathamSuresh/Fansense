@@ -64,3 +64,14 @@ On WiFall the same CNN-LSTM catches 0.92 of falls. Here, every version misses al
 3. **Label only the window(s) that contain the fall**, or use one window centred on the most active part of each trial, instead of labelling all 4–5 windows "fall".
 4. Leave-one-person-out to see whether any person's falls can be detected.
 5. Run notebook 28 (CSI-BERT2) only after 1–3; it takes hours on the laptop CPU (use Colab / college GPUs).
+
+## 9. Is there any usable signal? Yes, within each person (11:45 pm)
+
+No new recordings are possible soon, so we checked whether falls can be detected at all from the existing 400 trials. One sample per trial (the whole 3 s), simple hand-made features (motion level, peak motion and where it happens, change in signal level from start to end, etc.), random forest / logistic regression. Diagnostic only, not part of the main model comparison.
+
+- **Across people** (train on 3, test on the 4th): fall vs not-fall AUC Kowshik 0.47–0.60, Pratham 0.54–0.61 (chance), Prady 0.69–0.89, Vaseem 0.66–0.86.
+- **Within each person** (5-fold cross-validation over that person's own trials): AUC **Kowshik 0.81, Prady 0.83, Pratham 0.88, Vaseem 0.95**.
+- Conclusion: the falls *are* in the data, but they look different for each person / session, and 2–3 training people are not enough to generalise to a new person. The deep models' failure is a cross-person problem, not "no signal".
+- Per-fan AUCs vary a lot (0.59–1.00) but each is based on only 5 fall trials, so they are not reliable yet.
+
+**Proposed way forward with the existing data:** keep the cross-person result as an honest finding (domain gap), and add a **personalised / few-shot** setting: train on the other people plus a few trials of the target person, test on that person's remaining trials (split by trial, never by window). Also try labelling only the window that contains the fall.
