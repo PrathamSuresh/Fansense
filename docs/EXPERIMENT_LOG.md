@@ -296,7 +296,7 @@ Pretrain on other Wi-Fi CSI datasets (all mapped to fall / not fall, split by pe
 
 ---
 
-## 11. FanSense own data (16–17 Dec) · notebooks 26–30, `src/evaluation/fansense_breakdown.py`
+## 11. FanSense own data (16–17 Dec) · notebooks 26–31, `src/evaluation/fansense_breakdown.py`
 
 **Data:** 400 FanSense recordings (Kowshik, Prady, Pratham, Vaseem × fall/jump/sit/stand/walk × fan off/low/medium/high × 5 trials of 3 s), all marked `approved` in `trial_manifest.csv` on 16 Dec without a per-trial check of the activity. Same 100-packet windows, stride 50, as WiFall (≈4–5 windows per trial; every window inherits the trial's label).
 - `data/processed/FanSense_training`: `python src/build_fansense_dataset.py --mode training --output data/processed/FanSense_training`. Split by person: **Kowshik + Vaseem train (935 windows, 183 fall) · Prady val (459, 93 fall) · Pratham test (473, 97 fall)**. z-score fitted on the training people.
@@ -373,6 +373,53 @@ Mean packet-to-packet change of the normalised windows, per activity (training p
   - By person F1 (personal_scratch): Kowshik 0.60 · Prady 0.83 · Pratham 0.74 · Vaseem 0.45.
 - **Conclusion:** F4's conclusions hold with 3 seeds: calibration clearly helps, WiFall weights do not, recall drops when the fan is above low. Single seeds vary a lot per person, so quote these numbers rather than F4's.
 - **Files:** `results/CNN_LSTM/fansense_personal_seeds/` (summary_bootstrap.csv, paired_differences.csv, by_person_f1.csv, by_fan.csv, predicted_fall_share_by_activity.csv, test_predictions_all_seeds.csv), checkpoints `best_model_fansense_personal_{run1,seed7,seed123}_*.pth`
+
+### F6 · person-normalised CNN-LSTM + feature model, fused · `fansense_ppscale`, `fansense_nb31` (notebook 31, 17 Dec)
+- **Question:** can a new person be handled better on F5's exact test (same split, seeds, bootstrap)?
+- **Settings:** (1) CNN-LSTM as F4/F5, but each window is scaled by the per-subcarrier spread of *that person's own* fan-off windows (no labels used); 24 models (2 conditions × 4 people × seeds 7/42/123). (2) Feature model: 25 trial features (`src/data/fansense_features.py`); normalisation (none / per-person fan-off), model (logistic regression / extra trees / gradient boosting) and calibration weight (1 / 5) chosen per test person by leave-one-person-out over the other three only. (3) Fusion: fixed 50/50 average of the two fall probabilities, threshold 0.5. "Cross" = no calibration labels (the person's unlabelled fan-off recording is used only for scaling). Code: `src/training/fansense_fusion.py`.
+- **Test (mean over seeds [95% interval]):**
+
+| Condition | Fall recall | Precision | Fall F1 | False alarm rate | AUC* |
+|---|---|---|---|---|---|
+| cross, CNN-LSTM + scaling | 0.51 [0.43, 0.60] | 0.44 | 0.46 [0.37, 0.53] | 0.19 [0.15, 0.22] | 0.81 |
+| **cross, fusion** | **0.59 [0.49, 0.70]** | 0.62 | **0.60 [0.50, 0.68]** | 0.11 [0.08, 0.13] | 0.91 |
+| personal, CNN-LSTM + scaling | 0.80 [0.72, 0.87] | 0.68 | 0.73 [0.65, 0.80] | 0.10 [0.07, 0.13] | 0.95 |
+| **personal, fusion** | **0.79 [0.70, 0.88]** | **0.77** | **0.78 [0.70, 0.85]** | **0.06 [0.03, 0.09]** | 0.94 |
+
+  \*AUC of the probability averaged over seeds.
+  - Paired vs F5: fusion F1 +0.11 [0.06, 0.16] (personal) and +0.17 [0.10, 0.24] (cross), both 100% of resamples; false alarms (personal) −0.06 [−0.08, −0.04]. Scaling alone: +0.06 F1 (personal, 98.5% of resamples); without calibration it raises recall but also false alarms, which the feature model removes.
+  - By fan (personal fusion) recall: low 0.93 · medium 0.75 · high 0.70; false alarms 0.05 / 0.05 / 0.08.
+  - By person F1 (personal fusion): Kowshik 0.89 · Prady 0.91 · Pratham 0.72 · Vaseem 0.58.
+  - Share flagged as fall (personal fusion): fall 0.79 · walk 0.21 · stand 0.02 · jump 0.00 · sit 0.00.
+- **Conclusion:** best result on our data. Per-person scaling helps the CNN-LSTM; the feature model and fusion cut false alarms, most of all without calibration labels.
+- **Caveats:** developed on these same 4 people after seeing F5; a new person under a frozen protocol is needed to confirm. A side ablation (calibration trials repeated 5×, 3 test crops averaged; F1 0.75, false alarms 0.05, recall 0.73 for the CNN-LSTM) was run after the main variants and is not adopted.
+- **Files:** `notebooks/31_fansense_person_norm_fusion.ipynb`, `results/FUSION/fansense_nb31/`, `results/FUSION/fansense_ppscale/histories/`, `checkpoints/CNN_LSTM/best_model_fansense_ppscale_*.pth`
+
+### K · Kowshik's residual-CNN series (notebooks 28b–28j, `review/`, 12–17 Dec)
+Recording-level decisions (one per trial). Development: Kowshik, Prady and Vaseem in turn (300 trials, 60 falls); Pratham held out. Details in `REVIEW_SESSION_LOG_2026-12-17_Kowshik.md`.
+
+| Run | Change | Falls caught | False alarms | Mean AP |
+|---|---|---|---|---|
+| 28b | Four temporal models, sliding windows (residual CNN shown) | 58 / 60 | 138 / 240 | 0.584 |
+| 28c | One ~1 s crop around the strongest motion | 57 / 60 | 102 / 240 | 0.556 |
+| 28d | 28c + label smoothing 0.05 | 59 / 60 | 123 / 240 | 0.528 |
+| 28e | 28c with packet differences as input | 46 / 60 | 96 / 240 | 0.385 |
+| **28f** | 28c + per-crop mean centring (kept) | **47 / 60** | **50 / 240** | **0.629** |
+| 28g | 28f refit on all three, tested on Pratham | 0 / 20 | 1 / 80 | 0.315 |
+| 28i | Whole recordings instead of crops | – | – | 0.366 |
+| seen split | 28f on held-out recording blocks of the same three people | 12 / 15 | 7 / 60 | 0.818 |
+
+- 28h: crop audit; no fall's physical start and end could be verified from the recordings. 28j: recording-geometry plan (positions A/B), not recorded yet.
+- 28f's threshold was chosen on the same development scores; the seen split shares recording sessions with training (both noted by Kowshik).
+- His `outputs/` folder is excluded by `.gitignore`, so 28f / 28g artifacts are not in the repo yet.
+
+### Decisions for our own data
+| # | Date | Decision | Why |
+|---|---|---|---|
+| D6 | 16 Dec | One window per trial, centred on the movement | Sliding windows labelled still moments "fall" (F2/F3 diagnostic) |
+| D7 | 17 Dec | Leave-one-person-out with validation on other people only | One test person was too few; two leaky designs discarded |
+| D8 | 17 Dec | Report 3 seeds with bootstrap intervals | Single seeds swung strongly per person |
+| D9 | 17 Dec | Fan-off calibration reported as its own setting next to "no calibration labels" | It changes the setup (needs a short recording of the new person) |
 
 ---
 

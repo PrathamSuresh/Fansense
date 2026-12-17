@@ -1,9 +1,9 @@
 # ESP32-S3 troubleshooting: 4 December 2026
 
-Local India session. Earlier history: [3 December](../docs/log_session_3rd_Dec.md).
+Local India session. Earlier history: [3 December](../docs/SESSION_LOG_2026-12-03_Kowshik.md).
 
 For the full session record, including shell repair, live monitoring, repository
-organization and the push, see [docs/log_session_4th_Dec.md](../docs/log_session_4th_Dec.md).
+organization and the push, see [docs/SESSION_LOG_2026-12-04_Kowshik.md](../docs/SESSION_LOG_2026-12-04_Kowshik.md).
 
 ## Results
 

@@ -2,19 +2,36 @@
 
 const $ = (id) => document.getElementById(id);
 const views = ["overview", "recordings", "evaluation"];
+// Display order follows the story: familiar people, then a new person without and with fan-off data.
+const ORDER = ["seen", "dev", "holdout", "nb31cross", "nb31"];
 const titles = {
-  dev: "28f · Leave-one-participant-out",
-  holdout: "28g · Pratham historical holdout",
-  seen: "Seed 42 · Seen participants",
-  nb31: "31 · Unseen person + fan-off calibration",
-  nb31cross: "31 · Unseen person, no calibration labels",
+  seen: "Familiar people, new recordings",
+  dev: "New person, three-person rotation",
+  holdout: "New person: Pratham",
+  nb31cross: "New person, fan-off scaling",
+  nb31: "New person, fan-off calibration",
+};
+const cardTitles = {
+  seen: "New recordings of people it trained on",
+  dev: "Kowshik, Prady and Vaseem in turn",
+  holdout: "Pratham, trained on the other three",
+  nb31cross: "Fan-off scaling, no labels",
+  nb31: "With fan-off calibration",
+};
+const groups = { seen: "Familiar people", dev: "New person", holdout: "New person", nb31cross: "New person", nb31: "New person" };
+const sources = {
+  seen: "Kowshik · review/seen_split.py",
+  dev: "Kowshik · notebook 28f",
+  holdout: "Kowshik · notebook 28g",
+  nb31cross: "Pratham · notebook 31",
+  nb31: "Pratham · notebook 31",
 };
 const descriptions = {
-  dev: "Each fold trained on two people and used the third for validation and checkpoint selection. The 28f threshold was chosen across these same development-fold scores.",
-  holdout: "The 28g model was refit on all three development participants and evaluated on Pratham at the frozen 28f threshold. Pratham had been evaluated in earlier work. The model missed every fall at this operating point.",
+  dev: "Kowshik, Prady and Vaseem take turns as the new person. Each fold trained on two people and used the third for validation and checkpoint selection. The threshold was chosen across these same development-fold scores.",
+  holdout: "The model was refit on all three development participants and evaluated on Pratham at the frozen threshold of the three-person rotation. Pratham had been evaluated in earlier work. The model missed every fall at this operating point.",
   seen: "All three test participants also contributed training data. Five-trial capture blocks stay together. Broader participant sessions overlap across partitions. Pratham stayed out of the experiment.",
-  nb31: "Notebook 31. Each person in turn is the unseen test person (all four, Pratham included). Training uses the other three people plus the test person's 25 labelled fan-off trials; their fan-on trials are scored. CSI is scaled by each person's own fan-off recording, and a CNN-LSTM and a feature model are averaged 50/50.",
-  nb31cross: "Notebook 31 without calibration labels. Training uses only the other three people; the test person's unlabelled fan-off recording is used only to scale their CSI. Same fan-on test trials and the same 50/50 fusion as the calibrated split.",
+  nb31: "Each person in turn is the unseen test person (all four, Pratham included). Training uses the other three people plus the test person's 25 labelled fan-off trials; their fan-on trials are scored. CSI is scaled by each person's own fan-off recording, and a CNN-LSTM and a feature model are averaged 50/50.",
+  nb31cross: "No calibration labels. Training uses only the other three people; the test person's unlabelled fan-off recording is used only to scale their CSI. Same fan-on test trials and the same 50/50 fusion as the calibrated split.",
 };
 const data = window.FanSenseDemo;
 const fmt = (value) => `${(100 * value).toFixed(1)}%`;
@@ -118,7 +135,8 @@ function plot(canvas, cut, values, row, options = {}) {
 function start(demo) {
   const ordered = [...demo.recordings].sort((a, b) => a.id.localeCompare(b.id));
   const recordings = new Map(ordered.map((row) => [row.id, row]));
-  const splitKeys = Object.keys(demo.thresholds);
+  const splitKeys = [...ORDER.filter((key) => key in demo.thresholds),
+                     ...Object.keys(demo.thresholds).filter((key) => !ORDER.includes(key))];
   const first = demo.examples[0];
   const firstRow = recordings.get(first.id);
   const choices = [["", "All activities"], ...Object.keys(demo.inventory.activities).map((key) => [key, titleCase(key)])];
@@ -129,26 +147,17 @@ function start(demo) {
   $("inventory").textContent = `${ordered.length} trials · ${demo.inventory.participants} participants · five recorded activities (${Object.keys(demo.inventory.activities).join(", ")}) · fan off, low, medium and high`;
   $("preview-recording").textContent = `${firstRow.person.toUpperCase()} · ${firstRow.activity.toUpperCase()} · FAN ${firstRow.fan.toUpperCase()}`;
 
-  const labels = { dev: "Unseen · development folds", holdout: "Unseen · historical holdout", seen: "Seen · held-out capture blocks" };
-  for (const key of ["seen", "dev", "holdout"].filter((candidate) => splitKeys.includes(candidate))) {
+  // Results at a glance: one card per evaluation, in story order, plus falls caught by fan speed.
+  for (const key of splitKeys.filter((candidate) => candidate in titles)) {
     const m = demo.recordedMetrics[key];
     const card = node("a", null, `headline ${key}`);
     card.href = "#evaluation";
     card.dataset.splitLink = key;
-    card.append(node("p", labels[key]), node("strong", `${m.tp} of ${m.tp + m.fn} falls caught`),
-                node("small", `${fmt(m.balanced_accuracy)} balanced accuracy · ${m.fp} false alarm${m.fp === 1 ? "" : "s"}`));
+    card.append(node("span", groups[key], "tag"), node("p", cardTitles[key]),
+                node("strong", `${m.tp} of ${m.tp + m.fn}`), node("span", "falls caught", "unit"),
+                node("small", `${fmt(m.balanced_accuracy)} balanced accuracy · ${m.fp} of ${m.fp + m.tn} false alarms`),
+                node("span", sources[key], "src"));
     $("headline-grid").append(card);
-  }
-  // Notebook 31 row: two cards that open their evaluation split, and fall recall by fan speed.
-  const nb31Labels = { nb31: "Unseen person · + fan-off calibration", nb31cross: "Unseen person · no calibration labels" };
-  for (const key of ["nb31", "nb31cross"].filter((candidate) => splitKeys.includes(candidate))) {
-    const m = demo.recordedMetrics[key];
-    const card = node("a", null, `headline ${key}`);
-    card.href = "#evaluation";
-    card.dataset.splitLink = key;
-    card.append(node("p", nb31Labels[key]), node("strong", `${m.tp} of ${m.tp + m.fn} falls caught`),
-                node("small", `${fmt(m.balanced_accuracy)} balanced accuracy · ${m.fp} false alarms`));
-    $("nb31-grid").append(card);
   }
   if (demo.nb31) {
     const fans = ["low", "medium", "high"];
@@ -163,19 +172,21 @@ function start(demo) {
       fill.style.width = `${100 * share}%`;
       track.append(fill);
       const row = node("div", null, "fan-bar");
-      row.append(node("span", `Fan ${fan}`, "fan-name"), track, node("b", `${Math.round(100 * share)}%`));
+      row.append(node("span", titleCase(fan), "fan-name"), track, node("b", `${Math.round(100 * share)}%`));
       bars.append(row);
     }
-    fanCard.append(node("p", "Falls caught by fan speed · calibrated"), bars,
-                   node("small", `False alarms ${fans.map((fan) => `${Math.round(100 * demo.nb31.fanFalseAlarms[fan])}%`).join(" / ")}`));
-    $("nb31-grid").append(fanCard);
+    fanCard.append(node("span", "Ceiling fan", "tag"), node("p", "Falls caught by fan speed"), bars,
+                   node("small", `False alarms ${fans.map((fan) => `${Math.round(100 * demo.nb31.fanFalseAlarms[fan])}%`).join(" / ")} · with calibration`),
+                   node("span", "Pratham · notebook 31", "src"));
+    $("headline-grid").append(fanCard);
   }
 
   for (const key of splitKeys) {
     const m = demo.recordedMetrics[key];
     const tr = node("tr");
-    const splitHeader = node("th", titles[key]);
+    const splitHeader = node("th", titles[key] || key);
     splitHeader.scope = "row";
+    if (sources[key]) splitHeader.append(node("span", sources[key], "src"));
     tr.append(splitHeader, ...[fmt(m.accuracy), fmt(m.balanced_accuracy),
               `${m.average_precision.toFixed(3)}${key === "dev" ? " mean" : ""}`,
               ratio(m.tp, m.tp + m.fn), ratio(m.fp, m.fp + m.tn)].map((value) => node("td", value)));
@@ -227,6 +238,7 @@ function start(demo) {
     $("outcome").textContent = current.label ? (correct ? "Fall caught" : "Missed fall") :
       (correct ? "Correct non-fall" : "False alarm");
     $("recording-context").textContent = `${current.person} · Fan ${current.fan} · ${current.session} · Trial ${current.trial}`;
+    $("score-source-note").textContent = sources[key] ? `Scores from ${sources[key]}` : "";
     for (const button of $("examples").children) {
       button.setAttribute("aria-pressed", String(button.dataset.recording === current.id && button.dataset.set === key));
     }
@@ -315,6 +327,7 @@ function start(demo) {
     const result = counts(rows.map((row) => [row.label, row.scores[key]]), threshold);
     $("fold-control").hidden = key !== "dev";
     $("split-description").textContent = descriptions[key];
+    $("split-source").textContent = sources[key] || "";
     if (key === "dev") {
       $("split-counts").textContent = `Per fold: 200 train / 100 development validation and scoring. ${rows.length} saved scores shown.`;
     } else if (key === "holdout") {

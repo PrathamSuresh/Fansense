@@ -1,6 +1,6 @@
 # FanSense integration session: 8 December 2026
 
-Continuation of the [7 December hardware session](SESSION_LOG_2026-12-07.md).
+Continuation of the [7 December hardware session](SESSION_LOG_2026-12-07_Kowshik.md).
 No firmware changes or reflashing. Initial integration checks preceded the
 user's subsequent sitting captures described below.
 

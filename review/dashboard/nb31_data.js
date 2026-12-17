@@ -12,7 +12,7 @@
       if (row.id in extra.scores[key]) row.scores[key] = extra.scores[key][row.id];
     }
   }
-  demo.examples.push({ id: "Pratham_fall_implementation01_fan_low_trial002_attempt01", set: "nb31", title: "Same fall · notebook 31" });
+  demo.examples.push({ id: "Pratham_fall_implementation01_fan_low_trial002_attempt01", set: "nb31", title: "Same fall, new method" });
   demo.nb31 = {
     fanRecall: { low: 0.93, medium: 0.75, high: 0.70 },
     fanFalseAlarms: { low: 0.05, medium: 0.05, high: 0.08 },

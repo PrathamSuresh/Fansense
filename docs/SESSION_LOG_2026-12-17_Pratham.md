@@ -1,4 +1,4 @@
-# FanSense session log: 17 Dec 2026 (night, ~9:30 pm – 11:45 pm)
+# FanSense session log: 17 Dec 2026 (night, ~9:30 pm – ~12:30 am on 18 Dec)
 
 **Author:** Pratham S (Pratham Suresh).
 
@@ -65,12 +65,43 @@ Model-side session. Kowshik's review dashboard explained and extended; new metho
 
 ## 5. Logs
 
-- Added "**Author:** Pratham S (Pratham Suresh)." to `docs/SESSION_LOG_2026-12-02_03.md`, `docs/SESSION_LOG_2026-12-04_05.md`, `docs/SESSION_LOG_2026-12-16.md`, and "**Maintained by:** Pratham S" to `docs/EXPERIMENT_LOG.md` (git history: Pratham is the only author of these). Same lines added to the Project copies. Kowshik's logs (`docs/log_session_*`, `hardware/SESSION_LOG_*`, `REVIEW_SESSION_LOG.md`) left unchanged.
+- Added "**Author:** Pratham S (Pratham Suresh)." to `docs/SESSION_LOG_2026-12-02_03_Pratham.md`, `docs/SESSION_LOG_2026-12-04_05_Pratham.md`, `docs/SESSION_LOG_2026-12-16_Pratham.md` (names as renamed in section 6), and "**Maintained by:** Pratham S" to `docs/EXPERIMENT_LOG.md` (git history: Pratham is the only author of these). Same lines added to the Project copies. The text of Kowshik's logs was left unchanged (they were only renamed, section 6).
 
-## 6. Next
+## 6. After midnight (18 Dec): Kowshik's push, final dashboard, README, log names
 
-1. Commit and push the new files, dashboard and logs.
-2. Ask Kowshik to push notebooks 28c–28i and their `outputs/`.
-3. README / EXPERIMENT_LOG: add notebook 31 to the results.
-4. Test notebook 31's method, frozen as it is, on a new person (even 1–2 people, a few fan-off + fan-on trials).
-5. Walking false alarms: look at the 21% of walk trials flagged; try the calibration-repeat + test-crop averaging properly (chosen on validation).
+**Kowshik's push (`3fcc889`):** notebooks 28b–28j and `docs/geometry/` (recording-geometry plan for positions A and B; not recorded yet). Pulled cleanly on top of `e558f18` (notebook 31). His `outputs/` folder is still missing because `outputs/` is in `.gitignore`; his notebooks read their saved results from it.
+
+**What the 28 letters mean:** 28b model comparison with sliding windows; 28c motion-centred crops; 28d label smoothing (worse); 28e packet differences (worse); **28f** per-crop mean centring (his main model, 47 of 60, 50 of 240 false alarms); **28g** 28f refit on the other three and tested on Pratham (0 of 20); 28h crop audit; 28i whole recordings (worse); 28j geometry plan. Summary table in `EXPERIMENT_LOG.md`, section K.
+
+**Split check:** the agreed split is in `src/data/split_dataset.py` (by person, 15% validation, 15% test). It rounds to whole people: 6 / 2 / 2 for WiFall, 2 / 1 / 1 for our 4 people (notebooks 26–27). Notebooks 29–31 use leave-one-person-out, planned on 16 Dec for the final numbers; calibration is reported as its own setting next to "no calibration labels". The project proposal (`DLG_proj.docx`) asks for splits by participant and session, which all of these follow.
+
+**Final dashboard:**
+- Evaluation names without notebook codes: *Familiar people, new recordings*; *New person, three-person rotation*; *New person: Pratham*; *New person, fan-off scaling*; *New person, fan-off calibration*. The source (person and notebook) is shown in small type under each name, on cards, in the dropdown area, in the comparison table and on the Recordings page.
+- Overview: one "Results at a glance" grid in story order (familiar people → new person → new person with fan-off data → fan speed), four key findings, and a note on how notebook 31's pipeline differs from 28f's.
+- Recordings: example renamed *Same fall, new method*.
+- `PRESENTER_GUIDE.md` updated for the new names; footer links to the README, presenter guide and review log.
+
+**README:** highlights updated to notebook 31; Phase 4 covers both lines of work (26–31 and 28b–28j); new sections "What went wrong, and how we fixed it" (12 problems) and "Review dashboard"; structure, quickstart, status and log list updated.
+
+**Logs:** experiment log section F6 (notebook 31), section K (Kowshik's series) and decisions D6–D9; `NEXT_STEPS.md` rewritten for 18 Dec. All session logs renamed `SESSION_LOG_<date>_<name>`, with every link updated:
+
+| Old name | New name |
+|---|---|
+| `docs/SESSION_LOG_2026-12-02_03.md` | `docs/SESSION_LOG_2026-12-02_03_Pratham.md` |
+| `docs/SESSION_LOG_2026-12-04_05.md` | `docs/SESSION_LOG_2026-12-04_05_Pratham.md` |
+| `docs/SESSION_LOG_2026-12-16.md` | `docs/SESSION_LOG_2026-12-16_Pratham.md` |
+| `docs/SESSION_LOG_2026-12-17.md` | `docs/SESSION_LOG_2026-12-17_Pratham.md` |
+| `docs/log_session_3rd_Dec.md` | `docs/SESSION_LOG_2026-12-03_Kowshik.md` |
+| `docs/FanSense-session-2026-12-03.docx` | `docs/SESSION_LOG_2026-12-03_Kowshik.docx` |
+| `docs/log_session_4th_Dec.md` | `docs/SESSION_LOG_2026-12-04_Kowshik.md` |
+| `hardware/SESSION_LOG_2026-12-04.md` … `_15.md` | `hardware/SESSION_LOG_<date>_Kowshik.md` |
+| `REVIEW_SESSION_LOG.md` | `REVIEW_SESSION_LOG_2026-12-17_Kowshik.md` |
+
+Names follow each file's git author. `review/seen_split.py` and `results/fansense_review_seen/protocol.json` keep the old hardware log names on purpose: the protocol is frozen and hash-checked.
+
+## 7. Next
+
+1. Commit and push the renamed logs, README, dashboard and log updates.
+2. Kowshik to push `outputs/model_improvement_28f` and `28g` with `git add -f`.
+3. Test notebook 31's method, frozen as it is, on a new person (even 1–2 people, a few fan-off + fan-on trials).
+4. Walking false alarms: look at the 21% of walk trials flagged; try the calibration-repeat + test-crop averaging properly (chosen on validation).

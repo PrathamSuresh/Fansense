@@ -3,7 +3,7 @@
 **Author:** Pratham S (Pratham Suresh).
 
 Model-side session. The ESP32-S3 hardware work done earlier on 4 Dec is logged separately in
-[log_session_4th_Dec.md](log_session_4th_Dec.md) and [hardware/SESSION_LOG_2026-12-04.md](../hardware/SESSION_LOG_2026-12-04.md);
+[SESSION_LOG_2026-12-04_Kowshik.md](SESSION_LOG_2026-12-04_Kowshik.md) and [hardware/SESSION_LOG_2026-12-04_Kowshik.md](../hardware/SESSION_LOG_2026-12-04_Kowshik.md);
 a summary of the hardware status is in the README section **Phase 3: Own Hardware Data Collection**.
 
 ## 1. Ensemble result verified (notebook 25)

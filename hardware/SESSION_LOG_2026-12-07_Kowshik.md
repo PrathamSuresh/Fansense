@@ -1,7 +1,7 @@
 # FanSense session log: 7 December 2026
 
 Local session, Asia/Calcutta. Previous hardware session:
-[4 December](SESSION_LOG_2026-12-04.md). Current instructions:
+[4 December](SESSION_LOG_2026-12-04_Kowshik.md). Current instructions:
 [hardware guide](README.md) and [collection plan](../docs/CSI_DATA_COLLECTION.md).
 
 ## Position at the end of this session

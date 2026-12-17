@@ -21,6 +21,7 @@ Department of Computer Science and Engineering (Data Science), **B.M.S. College 
 > - [`docs/EXPERIMENT_LOG.md`](docs/EXPERIMENT_LOG.md): every training run, its settings, numbers and conclusion.
 > - [`hardware/README.md`](hardware/README.md): build and flash the ESP32-S3, record labelled trials.
 > - [`docs/TEAM_HANDBOOK.md`](docs/TEAM_HANDBOOK.md): team workflow and rules for new runs.
+> - **Review dashboard:** double-click [`Launch_FanSense_Review.cmd`](Launch_FanSense_Review.cmd) (offline, no setup).
 
 ---
 
@@ -32,8 +33,10 @@ Department of Computer Science and Engineering (Data Science), **B.M.S. College 
 | **Own hardware** | ESP32-S3 + home router, ~100 CSI packets/s, 52 subcarriers in WiFall's format |
 | **Own dataset** | **400 recordings**: 4 people × 5 activities × 4 fan settings × 5 trials, every capture audited (checksums, packet counts, single router source) |
 | **WiFall models in our room** | Do **not** transfer: zero-shot fall recall 0.00–0.14 |
-| **Our data, unseen person + 25 fan-off calibration trials** | Fall F1 **0.67** [95% CI 0.58–0.75], recall 0.74, false alarm rate 0.12 (3 seeds, 4 people in turn) |
-| **Ceiling-fan effect** | After fan-off calibration, falls caught: **0.95 at fan low** vs **0.62 at medium** and **0.67 at high** |
+| **Our data, new person, fan-off calibration** (notebook 31) | Fall F1 **0.78** [95% CI 0.70–0.85], recall 0.79, false alarm rate **0.06** (3 seeds, 4 people in turn) |
+| **Our data, new person, no labels** (fan-off scaling only) | Fall F1 **0.60** [0.50–0.68], recall 0.59, false alarm rate 0.11 (was 0.43 without it) |
+| **Ceiling-fan effect** | With calibration, falls caught: **0.93 at fan low** vs **0.75 at medium** and **0.70 at high** |
+| **Review dashboard** | Offline page with every recording, its CSI, model scores and all evaluations ([`review/dashboard`](review/dashboard/index.html)) |
 
 All numbers come from files in [`results/`](results/) and are explained in [`docs/EXPERIMENT_LOG.md`](docs/EXPERIMENT_LOG.md).
 
@@ -147,40 +150,103 @@ Setup, flashing and recording: [`hardware/README.md`](hardware/README.md) · col
 
 ## Phase 4 · Fall detection on our own data
 
-| Notebook | Question | Finding |
-|---|---|---|
-| `26` zero-shot | Do the WiFall models work in our room? | **No.** CNN-LSTM recall 0.00, CSI-BERT2 0.14 |
-| `27` CNN-LSTM, fixed windows | Train / fine-tune on 2 people, test on a 3rd | Fall F1 ≤ 0.20: models memorise the training people |
-| `28` CSI-BERT2 | Same for the transformer | Ready, not run (needs a GPU) |
-| `29` event-centred windows | Fix the labels and test every person in turn | Fall F1 0.70 with calibration (one seed) |
-| `30` seeds + bootstrap | Is it robust? | Yes: 3 seeds, 95% intervals, paired comparisons |
+Two lines of work ran in parallel on the same 400 recordings: Pratham's CNN-LSTM line (notebooks 26–31) and
+Kowshik's residual-CNN line (notebooks 28b–28j and `review/`). Both ended at the same conclusion: falls are in
+the signal, but **a new person is the hard case**.
 
-**Why fixed windows failed:** a 3 s fall trial cut into 4–5 windows labels them all "fall", but most show the
-person standing or lying still. In our recordings fall windows were the *stillest* activity, the opposite of
-WiFall. Notebook 29 instead uses **one window per trial centred on its most active moment** (the same rule for
-every activity), removes each window's average level, and tests **each person in turn** (leave-one-person-out):
+| Notebook | Who | Question | Finding |
+|---|---|---|---|
+| `26` zero-shot | Pratham | Do the WiFall models work in our room? | **No.** CNN-LSTM recall 0.00, CSI-BERT2 0.14 |
+| `27` CNN-LSTM, fixed windows | Pratham | Train / fine-tune on 2 people, test on a 3rd | Fall F1 ≤ 0.20: models memorise the training people |
+| `28` CSI-BERT2 | Pratham, run by Kowshik | Same for the transformer | Results in `results/CSI_BERT2/fansense_*` |
+| `28b` model comparison | Kowshik | Four temporal models, sliding windows, 3 people in turn | Residual CNN caught 58 of 60 falls, but with 138 of 240 false alarms |
+| `28c` motion-centred crops | Kowshik | One ~1 s crop around the strongest motion | 57 of 60 caught, 102 of 240 false alarms, mean AP 0.556 |
+| `28d` label smoothing | Kowshik | Does softer training help? | Worse: 123 of 240 false alarms |
+| `28e` packet differences | Kowshik | Feed CSI changes instead of levels | Worse: 46 of 60 caught, AP 0.385 |
+| `28f` mean-centred crops | Kowshik | Remove each crop's average per subcarrier | **Kept:** 47 of 60 caught, 50 of 240 false alarms, AP 0.629 |
+| `28g` refit, Pratham held out | Kowshik | 28f trained on the other three, tested on Pratham | **0 of 20 falls caught** |
+| `28h` crop audit | Kowshik | Does the crop contain the fall? | Fall timing could not be verified from the recordings |
+| `28i` whole recordings | Kowshik | Whole trial instead of a crop | Worse (AP 0.366); 28f kept |
+| `28j` recording geometry | Kowshik | Does standing position matter? | Collection plan only (`docs/geometry/`); not recorded yet |
+| `review/seen_split.py` | Kowshik | 28f on new recordings of *familiar* people | 12 of 15 caught, 7 of 60 false alarms |
+| `29` event-centred windows | Pratham | Fix the labels and test every person in turn | Fall F1 0.70 with calibration (one seed) |
+| `30` seeds + bootstrap | Pratham | Is it robust? | Yes: F1 0.67 [0.58, 0.75] with calibration, 3 seeds |
+| `31` person-normalised fusion | Pratham | Can a new person be handled better? | **F1 0.78 with calibration, 0.60 with no labels** |
 
-- **Test:** the person's fan-on trials (low / medium / high): 75 trials, 15 falls.
-- **Calibration:** the person's 25 fan-off trials, used only in the "calibrated" conditions.
+**Test used by notebooks 29–31.** Each person in turn is the unseen person (leave-one-person-out):
+
+- **Test:** the person's fan-on trials (low / medium / high): 75 trials, 15 falls; 300 trials over 4 people.
+- **Calibration:** the person's 25 fan-off trials, added to training only in the "calibration" rows.
 - **Model choice:** validation on the *other* people only, so no test-person data picks the checkpoint.
 
-**Results** (notebook 30: 4 test people × 3 seeds; mean ± seed spread [95% bootstrap interval]):
+**Notebook 31** keeps that test and changes the method:
 
-| Condition | Fall recall | Fall precision | Fall F1 | False alarm rate |
+1. **Per-person scaling.** Each person's CSI is scaled by their own fan-off recording instead of one scale from
+   the training people. It needs no labels, so it also applies when the new person labels nothing.
+2. **Feature model.** 25 hand-made trial features (motion level, peak, signal change before and after the peak,
+   motion spectrum) with logistic regression or gradient boosting, settings chosen using the other three people
+   only, close to the statistical baseline planned in the project proposal.
+3. **Fusion.** A fixed 50/50 average of the CNN-LSTM's and the feature model's fall probability, not tuned.
+
+**Results** (4 test people × 3 seeds; mean of the seeds [95% bootstrap interval]):
+
+| Setting | Method | Fall recall | Fall precision | Fall F1 | False alarm rate |
+|---|---|---|---|---|---|
+| No calibration labels | CNN-LSTM, notebook 30 | 0.40 [0.31, 0.49] | 0.48 [0.38, 0.59] | 0.43 [0.34, 0.51] | 0.12 [0.09, 0.15] |
+| No calibration labels | **Fusion, notebook 31** | **0.59 [0.49, 0.70]** | **0.62 [0.51, 0.71]** | **0.60 [0.50, 0.68]** | **0.11 [0.08, 0.13]** |
+| Fan-off calibration | CNN-LSTM, notebook 30 | 0.74 [0.64, 0.84] | 0.62 [0.52, 0.72] | 0.67 [0.58, 0.75] | 0.12 [0.09, 0.15] |
+| Fan-off calibration | CNN-LSTM + scaling, notebook 31 | 0.80 [0.72, 0.87] | 0.68 [0.58, 0.78] | 0.73 [0.65, 0.80] | 0.10 [0.07, 0.13] |
+| Fan-off calibration | **Fusion, notebook 31** | **0.79 [0.70, 0.88]** | **0.77 [0.67, 0.86]** | **0.78 [0.70, 0.85]** | **0.06 [0.03, 0.09]** |
+
+- **Better than notebook 30 in 100% of bootstrap resamples:** fall F1 +0.11 [0.06, 0.16] with calibration and
+  +0.17 [0.10, 0.24] without calibration labels; false alarms with calibration −0.06 [−0.08, −0.04].
+- **The fan matters:** with calibration, recall is **0.93 [0.85, 1.00] at fan low**, 0.75 [0.58, 0.90] at medium
+  and 0.70 [0.53, 0.86] at high; false alarms 0.05 / 0.05 / 0.08.
+- **Sitting is no longer confused with falling** (0% of sit trials flagged); **walking** is the remaining false
+  alarm (21%).
+- **People differ:** calibrated fall F1 Kowshik 0.89, Prady 0.91, Pratham 0.72, Vaseem 0.58. On Pratham, the
+  person 28g missed entirely, it catches 14 of 15 fan-on falls with calibration and 11 of 15 without labels (fall score averaged over the
+  3 seeds).
+- **WiFall pretraining does not help** on our data (notebook 30): −0.05 F1 [−0.12, +0.02] with calibration.
+- **Caveats:** 4 people and 15 test falls per person; the method was developed on these same four people, so a new
+  person is needed to confirm it; trials are cut around their most active moment, which a live system would get
+  from a motion trigger; labels are the instructed activity, not checked trial by trial; "no labels" still uses
+  the new person's unlabelled fan-off recording.
+
+---
+
+## What went wrong, and how we fixed it
+
+| # | Problem | What we saw | What we did | Where |
 |---|---|---|---|---|
-| Other people only, from scratch | 0.40 ± 0.04 [0.31, 0.49] | 0.48 ± 0.14 [0.38, 0.59] | 0.43 ± 0.06 [0.34, 0.51] | 0.12 ± 0.06 [0.09, 0.15] |
-| Other people only, from WiFall | 0.47 ± 0.05 [0.35, 0.59] | 0.38 ± 0.01 [0.28, 0.48] | 0.42 ± 0.02 [0.32, 0.51] | 0.19 ± 0.01 [0.15, 0.24] |
-| **+ calibration, from scratch** | **0.74 ± 0.05 [0.64, 0.84]** | **0.62 ± 0.08 [0.52, 0.72]** | **0.67 ± 0.03 [0.58, 0.75]** | **0.12 ± 0.04 [0.09, 0.15]** |
-| + calibration, from WiFall | 0.68 ± 0.02 [0.57, 0.79] | 0.59 ± 0.04 [0.47, 0.69] | 0.63 ± 0.03 [0.53, 0.71] | 0.12 ± 0.02 [0.08, 0.16] |
+| 1 | People leaked between splits | Recording-level split put all 10 WiFall people in train and test; F1 ~0.75 looked better than it was | Split by **person** (6 / 2 / 2), never by recording or window | EXPERIMENT_LOG D1 |
+| 2 | 5-class task hid the real goal | Accuracy ~0.42, mostly sit / stand / walk confusion | Switched to **fall vs not fall**: CNN-LSTM fall F1 0.58 → 0.81 | D2 |
+| 3 | A reused run name overwrote results | A teammate's run replaced the best CNN-LSTM checkpoint | Restored it from git; **every run gets a new `RUN_NAME`** | D4, D5 |
+| 4 | Sitting down looked like a fall | Most WiFall false alarms came from sit | Thresholds chosen on validation and a validation-chosen **ensemble**: false alarms 0.38 → 0.19 | E1 |
+| 5 | Hardware gave few, unreliable CSI rows | ~5.6 rows/s instead of ~100; stalls; early trials on another router | Firmware pinned to one router (BSSID), recorder with automatic checks and retries; wrong-router trials deleted and re-recorded | `hardware/` logs |
+| 6 | WiFall models failed in our room | Zero-shot fall recall 0.00–0.14 | Trained on our own recordings | F1 |
+| 7 | Sliding windows had wrong labels | Every window of a fall trial was labelled "fall", but most showed standing or lying still; falls looked like the *stillest* activity | **One window per trial, centred on the movement** (notebook 29; Kowshik's 28c in parallel) | F4, 28c |
+| 8 | One test person, two training people | Models memorised the training people; any result depended on who was tested | **Leave-one-person-out**: every person is tested in turn | F4 |
+| 9 | Two evaluation designs leaked | Test AUC 0.98 because calibration and test trials came from the same recording block; another chose checkpoints on the test person | Both discarded; calibration and test now use different fan settings, validation uses other people only | 16 Dec log §10 |
+| 10 | Single runs swung a lot | One person's recall 0.13 / 0.67 / 0.93 across seeds | **3 seeds and bootstrap intervals**, paired comparisons | F5 |
+| 11 | A new person is the hard case | Trained on others only: F1 0.43 (notebook 30), 0 of 20 on Pratham (28g) | **Per-person fan-off scaling, feature model, fusion**: F1 0.60 with no labels, 0.78 with calibration | F6 (notebook 31) |
+| 12 | Results not reproducible from the repo | Kowshik's `outputs/` folder is excluded by `.gitignore`, so 28f / 28g artifacts are only on his laptop | Notebooks 28b–28j pushed; outputs to be force-added (`git add -f outputs/...`) | open |
 
-- **Calibration helps:** +0.25 fall F1 [0.18, 0.32] over no calibration, better in 100% of bootstrap resamples.
-- **WiFall pretraining does not help** on our data: −0.05 F1 [−0.12, +0.02] with calibration, and more false
-  alarms (+0.07 [0.04, 0.10]) without it.
-- **The fan matters:** after fan-off calibration, recall is **0.95 [0.90, 1.00] at fan low** but
-  **0.62 [0.44, 0.78] at medium** and **0.67 [0.47, 0.84] at high**.
-- **People differ:** calibrated fall F1 ranges from 0.45 (Vaseem) to 0.83 (Prady).
-- Caveats: 4 people and 15 test falls per person; centring on the most active moment assumes a live system first
-  detects that someone moved; labels are the instructed activity, not checked trial by trial.
+---
+
+## Review dashboard
+
+Double-click [`Launch_FanSense_Review.cmd`](Launch_FanSense_Review.cmd) (or open `review/dashboard/index.html`).
+It runs offline in a browser, with no Python or internet needed.
+
+- **Overview:** results at a glance (each card opens its evaluation), key findings and the processing pipeline.
+- **Recordings:** play back any of the 400 recordings with its CSI, the model's 100-packet crop and the saved
+  fall score. Try **Missed fall** and then **Same fall, new method**: the same Pratham fall scored 0.00046 by 28g
+  and 0.93 by notebook 31.
+- **Evaluation:** every evaluation with a confusion matrix, a threshold slider and a comparison table, plus the
+  notebook 30 and 31 tables with intervals.
+
+Built by Kowshik (`review/`); notebook 31 scores added in `review/dashboard/nb31_data.js`.
 
 ---
 
@@ -200,7 +266,7 @@ pip install -r requirements.txt
 python src/build_wifall_dataset.py     # prints 2866 / 230 / 231 windows
 ```
 
-**Own-data experiments (notebooks 26–30).** The recordings are already in `data/raw/FanSense/`.
+**Own-data experiments (notebooks 26–31).** The recordings are already in `data/raw/FanSense/`.
 
 ```bash
 python src/build_fansense_dataset.py --mode training --output data/processed/FanSense_training
@@ -208,8 +274,8 @@ python src/build_fansense_dataset.py --mode evaluation --normalizer data/process
        --output data/processed/FanSense_eval_wifallnorm
 ```
 
-Notebooks 29–30 build their own cache (`data/processed/FanSense_amplitude/`) on first run and load the saved
-checkpoints; set `RETRAIN = True` to train from scratch.
+Notebooks 29–31 build their own cache (`data/processed/FanSense_amplitude/`) on first run and load the saved
+checkpoints; set `RETRAIN = True` to train from scratch (notebook 31: about 1 hour on a laptop CPU).
 
 **Before any new run:** give `RUN_NAME` a new name (reusing one overwrites results), and log the run in
 [`docs/EXPERIMENT_LOG.md`](docs/EXPERIMENT_LOG.md). Tests: `python -m pytest tests`.
@@ -224,6 +290,8 @@ run is done. Checkpoints and results are committed; datasets other than our reco
 ```text
 FanSense/
 ├── README.md · LICENSE (MIT, code) · LICENSE-DATA.md (CC BY-NC 4.0, our recordings) · requirements.txt
+├── Launch_FanSense_Review.cmd · PRESENTER_GUIDE.md · REVIEW_SESSION_LOG_2026-12-17_Kowshik.md
+├── review/                            ← offline review dashboard (dashboard/) and its experiment scripts
 │
 ├── data/                              ← mostly NOT in Git (built locally)
 │   ├── external_datasets/             ← WiFall, ESP-Fi HAR, CSI-HAR (from their sources / DataHub)
@@ -236,7 +304,7 @@ FanSense/
 │   ├── tools/                         ← record_trials.py, review_trial.py, validate_receiver.py,
 │   │                                     convert_lltf.py, csi_traffic.py, diagnose_csi_serial.py
 │   ├── diagnostics/                   ← audit reports and SHA256 inventories
-│   └── SESSION_LOG_*.md               ← hardware session logs (4–15 Dec)
+│   └── SESSION_LOG_<date>_<name>.md   ← hardware session logs (4–15 Dec)
 │
 ├── notebooks/
 │   ├── 01–06                          ← exploration, processing, early templates
@@ -245,21 +313,23 @@ FanSense/
 │   ├── 22–25                          ← ResNet-18, CSI-BERT2 (23, 24), thresholds + ensembles (25)
 │   ├── 26_fansense_zero_shot          ← WiFall models on our data
 │   ├── 27_cnn_lstm_fansense           ← fixed windows: from scratch vs fine-tuned
-│   ├── 28_csi_bert2_fansense          ← CSI-BERT2 on our data (not run yet)
+│   ├── 28_csi_bert2_fansense          ← CSI-BERT2 on our data
+│   ├── 28b–28j                        ← Kowshik's residual-CNN series (28f = his main model, 28g = Pratham held out)
 │   ├── 29_cnn_lstm_fansense_personal  ← event-centred windows, leave-one-person-out, calibration
-│   └── 30_cnn_lstm_fansense_seeds_bootstrap ← 3 seeds, bootstrap intervals, error analysis
+│   ├── 30_cnn_lstm_fansense_seeds_bootstrap ← 3 seeds, bootstrap intervals, error analysis
+│   └── 31_fansense_person_norm_fusion ← per-person scaling + feature model + fusion (best result)
 │
 ├── src/
 │   ├── build_*_dataset.py             ← WiFall, ESP-Fi HAR, CSI-HAR, multi-source, FanSense builders
-│   ├── data/                          ← loaders, participant-wise splits, fansense_peak_windows.py
+│   ├── data/                          ← loaders, participant-wise splits, fansense_peak_windows.py, fansense_features.py
 │   ├── preprocessing/                 ← decode, clean, normalise, segment, pipeline
 │   ├── models/                        ← cnn, lstm, cnn_lstm, resnet, csi_bert2
-│   ├── training/                      ← train_model.py (shared loop), fansense_personal.py
+│   ├── training/                      ← train_model.py (shared loop), fansense_personal.py, fansense_fusion.py
 │   └── evaluation/                    ← evaluate_model, threshold_ensemble, fansense_breakdown, bootstrap
 │
 ├── checkpoints/<MODEL>/best_model_<run>.pth   ← trained models (committed)
 ├── results/<MODEL>/<run>/                     ← metrics, predictions, histories (committed)
-├── docs/                              ← pipeline guide, experiment log, session logs, literature survey
+├── docs/                              ← pipeline guide, experiment log, SESSION_LOG_<date>_<name>.md, geometry plan
 └── tests/                             ← shapes, zero leakage between splits, FanSense dataset, trial recorder
 ```
 
@@ -273,13 +343,17 @@ Large raw datasets live on the team's shared [Google Drive DataHub](https://driv
 - Leak-free WiFall pipeline; five architectures; transfer learning (2 routes); thresholds and ensembles.
 - ESP32-S3 firmware, recorder and audits; 400-recording dataset with four fan settings.
 - Zero-shot, fine-tuning, leave-one-person-out, calibration, 3 seeds and bootstrap intervals on our data.
+- Notebook 31: per-person scaling, feature model and fusion (fall F1 0.78 with calibration, 0.60 without labels).
+- Kowshik's residual-CNN series (28b–28i) and the offline review dashboard.
 
 **Next**
-- CSI-BERT2 on our data (notebook 28, GPU); event detection so that windows need no hand-picked centre.
-- More people and rooms; matched non-fall controls on the mattress; checking each trial's label.
-- Live monitoring dashboard (Streamlit).
+- Test notebook 31, frozen as it is, on a **new person** (the honest confirmation).
+- Reduce walking false alarms; event detection so that windows need no hand-picked centre (live use).
+- Record the geometry plan (28j, `docs/geometry/`); more people and rooms; check each trial's label.
+- Push Kowshik's `outputs/` artifacts for 28f / 28g.
 
-Session logs: [`docs/`](docs/) and [`hardware/`](hardware/).
+**Session logs** are named `SESSION_LOG_<date>_<name>.md`: model work in [`docs/`](docs/), hardware in
+[`hardware/`](hardware/), the review session in [`REVIEW_SESSION_LOG_2026-12-17_Kowshik.md`](REVIEW_SESSION_LOG_2026-12-17_Kowshik.md).
 
 ---
 

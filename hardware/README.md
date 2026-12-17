@@ -10,7 +10,7 @@ the same SSID are excluded. The channel is discovered automatically; it is
 currently 8, rather than the historical channel 9. Changing the intended AP
 requires updating that BSSID and rebuilding/flashing the firmware. Wi-Fi
 credentials remain in the local ignored configuration.
-See the [15 December connection verification](SESSION_LOG_2026-12-15.md).
+See the [15 December connection verification](SESSION_LOG_2026-12-15_Kowshik.md).
 
 Current active dataset after the user-requested cleanup on 15 December:
 Prady, Pratham, Kowshik and Vaseem each have exactly 100 passing recordings,
@@ -29,7 +29,7 @@ three-second recordings (five trials per activity/fan combination), with
 saved and flagged alongside their successful retries. Native/export and raw-log
 audits passed; activity/event review, matched mattress/occupancy non-fall
 controls and a separate DataHub backup remain pending. The
-[15 December session log](SESSION_LOG_2026-12-15.md) records the full audit.
+[15 December session log](SESSION_LOG_2026-12-15_Kowshik.md) records the full audit.
 
 The 15 December publication snapshot includes all 403 manifest attempts:
 Kowshik 100 passing / 3 flagged, Prady 100 / 0, Pratham 100 / 5 and Vaseem
@@ -56,7 +56,7 @@ the current 400-recording collection after cleanup.
 
 ## Current collection workflow (7 December)
 
-Today's handoff: [7 December session log](SESSION_LOG_2026-12-07.md), including
+Today's handoff: [7 December session log](SESSION_LOG_2026-12-07_Kowshik.md), including
 the user's dry-run results and commands to resume.
 
 The [8 December review and dataset workflow](../docs/CSI_DATA_COLLECTION.md#reviewed-recordings-to-model-inputs-8-december-2026)
@@ -150,7 +150,7 @@ hardware/
   tools/validate_receiver.py       Automatic equipment-only rate/stability test
   tools/convert_lltf.py            Documented 128-to-104-value export
   diagnostics/                    Compact diagnostic evidence
-  SESSION_LOG_2026-12-04.md        Troubleshooting results and next steps
+  SESSION_LOG_2026-12-04_Kowshik.md        Troubleshooting results and next steps
 ```
 
 ## Open ESP-IDF on Windows
@@ -308,7 +308,7 @@ expect 100 controlled ping-derived CSI measurements/s while configured for only
 A labelled trial recorder and documented LLTF converter are now available.
 Review pilot quality and cross-environment model performance before expanding
 collection. See the
-[4 December handoff](SESSION_LOG_2026-12-04.md) and the
+[4 December handoff](SESSION_LOG_2026-12-04_Kowshik.md) and the
 [collection plan](../docs/CSI_DATA_COLLECTION.md).
 
 ## Record the four-person pilot
@@ -332,7 +332,7 @@ his replacement medium-fall block uses session `implementation01_redo1` and
 his other new blocks use `implementation01`.
 Vaseem has 80 successful non-fall recordings and three flagged attempts.
 Activity/event review remains pending, including matched protective-surface
-controls for staged falls. See [the session handoff](SESSION_LOG_2026-12-11.md).
+controls for staged falls. See [the session handoff](SESSION_LOG_2026-12-11_Kowshik.md).
 
 New raw captures, exports and local archives are ignored by Git by default.
 Selected recording snapshots are explicitly added for publication; ignore rules

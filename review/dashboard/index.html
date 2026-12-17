@@ -39,25 +39,24 @@
           <div class="preview-bottom"><span id="preview-recording"></span><span>→ 100-packet crop</span></div>
         </aside>
       </div>
-      <div class="headline-grid" id="headline-grid" aria-label="Recorded evaluation results"></div>
-      <section class="findings" aria-labelledby="findings-title">
+      <section class="glance" aria-labelledby="glance-title">
         <div class="section-heading">
-          <h2 id="findings-title">New · notebook 31 on an unseen person</h2>
-          <span class="technical">PERSON-NORMALISED FUSION</span>
+          <h2 id="glance-title">Results at a glance</h2>
+          <span class="technical">ONE DECISION PER RECORDED TRIAL</span>
         </div>
-        <div class="headline-grid" id="nb31-grid" aria-label="Notebook 31 results"></div>
-        <ul class="finding-list">
+        <div class="headline-grid" id="headline-grid" aria-label="Recorded evaluation results"></div>
+        <ul class="finding-list" aria-label="Key findings">
+          <li><strong>A new person is the hard case.</strong> Trained only on other people, the model misses most of their falls (Pratham: 0 of 20).</li>
           <li><strong>No labels needed for a big gain.</strong> Scaling each person's CSI by their own fan-off recording lifts fall F1 on a new person from 0.43 to 0.60.</li>
-          <li><strong>A short calibration does the rest.</strong> With their labelled fan-off trials: fall F1 0.78 and 6% false alarms (notebook 30: 0.67 and 12%).</li>
-          <li><strong>The fan still matters.</strong> 93% of falls caught on low, 70–75% on medium and high.</li>
-          <li><strong>Sitting is no longer a false alarm.</strong> Walking is the one left: 21% of walk trials flagged.</li>
+          <li><strong>A short calibration does the rest.</strong> With their labelled fan-off trials: fall F1 0.78 and 6% false alarms (previous best 0.67 and 12%).</li>
+          <li><strong>The fan still matters.</strong> 93% of falls caught on low, 70–75% on medium and high. Sitting is no longer a false alarm; walking (21%) is.</li>
         </ul>
-        <p class="small">Cards use the score averaged over 3 seeds at threshold 0.5; the points above are means of the 3 seeds' results. Developed on these four people, so a new person is needed to confirm.</p>
+        <p class="small fine-print">Each card opens its evaluation. Notebook 31 cards use the fall score averaged over 3 seeds at threshold 0.5; the findings quote means of the 3 seeds' results. All methods were developed on these four people, so a new person is needed to confirm them.</p>
       </section>
       <section class="pipeline" aria-labelledby="pipeline-title">
         <div class="section-heading">
           <h2 id="pipeline-title">From packet to decision</h2>
-          <span class="technical">28f PREPROCESSING</span>
+          <span class="technical">KOWSHIK · NOTEBOOK 28F</span>
         </div>
         <ol class="steps">
           <li><span class="step-icon" aria-hidden="true">↗</span><strong>Capture CSI</strong><p>2.4 GHz router → ESP32-S3 → USB. Decode 52 L-LTF subcarrier amplitudes at about 100 packets/s.</p></li>
@@ -68,6 +67,7 @@
           <li><span class="step-icon" aria-hidden="true">→</span><strong>Residual CNN</strong><p>Temporal convolutions at dilations 1, 2 and 4. Pool, apply sigmoid, and compare the fall score with the operating threshold.</p></li>
         </ol>
       </section>
+      <p class="small pipeline-note">Notebook 31 (Pratham) keeps capture, motion finding and the 100-packet crop, then scales each person's CSI by their own fan-off recording and averages a CNN-LSTM with a 25-feature model, 50/50.</p>
       <div class="inventory" id="inventory"></div>
     </section>
 
@@ -109,6 +109,7 @@
             <div><dt>Recorded threshold</dt><dd id="recorded-threshold"></dd></div>
           </dl>
           <label>Score source<select id="score-source"></select></label>
+          <p class="src-line" id="score-source-note"></p>
           <p class="small" id="recording-context"></p>
           <p class="small">The highlighted peak locates a CSI transient. Physical fall timing could not be verified in the original recordings.</p>
         </aside>
@@ -126,6 +127,7 @@
             <label>Evaluation split<select id="split"></select></label>
             <label id="fold-control">Held-out participant<select id="fold"><option value="">All three folds</option></select></label>
           </div>
+          <p id="split-source" class="src-line"></p>
           <p id="split-description" class="split-description"></p>
           <p id="split-counts" class="split-counts"></p>
           <div class="metric-grid" id="metric-grid" aria-live="polite"></div>
@@ -149,24 +151,24 @@
         </article>
       </div>
       <article class="card comparison-card">
-        <h2>Results at the recorded operating points</h2>
+        <h2>All evaluations at their recorded operating points</h2>
         <div class="comparison-scroll"><table class="comparison" aria-label="Recorded evaluation comparison">
-          <thead><tr><th scope="col">Split</th><th scope="col">Accuracy</th><th scope="col">Balanced accuracy</th><th scope="col">Average precision</th><th scope="col">Falls caught</th><th scope="col">False alarms</th></tr></thead>
+          <thead><tr><th scope="col">Evaluation</th><th scope="col">Accuracy</th><th scope="col">Balanced accuracy</th><th scope="col">Average precision</th><th scope="col">Falls caught</th><th scope="col">False alarms</th></tr></thead>
           <tbody id="comparison"></tbody>
         </table></div>
         <p class="small" id="research-note"></p>
       </article>
       <article class="card comparison-card" id="nb31">
-        <h2>Notebook 31 · person-normalised CNN-LSTM + feature model</h2>
+        <div class="card-heading"><h2>Person-normalised fusion</h2><span class="src">Pratham · notebook 31</span></div>
         <p class="small">Same test as notebook 30 (leave-one-person-out, each person's 75 fan-on trials, 300 trials and 60 falls in total, seeds 7/42/123, 2,000 bootstrap resamples). New: each person's CSI is scaled by their own fan-off recordings (no labels needed); a 25-feature model whose settings are chosen using the other three people only; and a fixed 50/50 average of the two (not tuned). "No calibration labels" uses the new person's fan-off recordings only for scaling. Value = mean of 3 seeds [95% interval].</p>
         <div class="comparison-scroll"><table class="comparison" aria-label="Notebook 31 results">
-          <thead><tr><th scope="col">Condition</th><th scope="col">Fall recall</th><th scope="col">Fall precision</th><th scope="col">Fall F1</th><th scope="col">False alarm rate</th><th scope="col">Accuracy</th></tr></thead>
+          <thead><tr><th scope="col">Setting</th><th scope="col">Fall recall</th><th scope="col">Fall precision</th><th scope="col">Fall F1</th><th scope="col">False alarm rate</th><th scope="col">Accuracy</th></tr></thead>
           <tbody>
-            <tr><th scope="row">No calibration labels · notebook 30</th><td>0.40 [0.31, 0.49]</td><td>0.48 [0.38, 0.59]</td><td>0.43 [0.34, 0.51]</td><td>0.12 [0.09, 0.15]</td><td>0.78 [0.74, 0.82]</td></tr>
-            <tr class="best"><th scope="row">No calibration labels · notebook 31 fusion</th><td>0.59 [0.49, 0.70]</td><td>0.62 [0.51, 0.71]</td><td>0.60 [0.50, 0.68]</td><td>0.11 [0.08, 0.13]</td><td>0.83 [0.80, 0.87]</td></tr>
-            <tr><th scope="row">Fan-off calibration · notebook 30</th><td>0.74 [0.64, 0.84]</td><td>0.62 [0.52, 0.72]</td><td>0.67 [0.58, 0.75]</td><td>0.12 [0.09, 0.15]</td><td>0.85 [0.82, 0.89]</td></tr>
-            <tr><th scope="row">Fan-off calibration · notebook 31 CNN-LSTM only</th><td>0.80 [0.72, 0.87]</td><td>0.68 [0.58, 0.78]</td><td>0.73 [0.65, 0.80]</td><td>0.10 [0.07, 0.13]</td><td>0.88 [0.85, 0.91]</td></tr>
-            <tr class="best"><th scope="row">Fan-off calibration · notebook 31 fusion</th><td>0.79 [0.70, 0.88]</td><td>0.77 [0.67, 0.86]</td><td>0.78 [0.70, 0.85]</td><td>0.06 [0.03, 0.09]</td><td>0.91 [0.88, 0.94]</td></tr>
+            <tr><th scope="row">No calibration labels<span class="src">notebook 30</span></th><td>0.40 [0.31, 0.49]</td><td>0.48 [0.38, 0.59]</td><td>0.43 [0.34, 0.51]</td><td>0.12 [0.09, 0.15]</td><td>0.78 [0.74, 0.82]</td></tr>
+            <tr class="best"><th scope="row">No calibration labels<span class="src">notebook 31 · fusion</span></th><td>0.59 [0.49, 0.70]</td><td>0.62 [0.51, 0.71]</td><td>0.60 [0.50, 0.68]</td><td>0.11 [0.08, 0.13]</td><td>0.83 [0.80, 0.87]</td></tr>
+            <tr><th scope="row">Fan-off calibration<span class="src">notebook 30</span></th><td>0.74 [0.64, 0.84]</td><td>0.62 [0.52, 0.72]</td><td>0.67 [0.58, 0.75]</td><td>0.12 [0.09, 0.15]</td><td>0.85 [0.82, 0.89]</td></tr>
+            <tr><th scope="row">Fan-off calibration<span class="src">notebook 31 · CNN-LSTM only</span></th><td>0.80 [0.72, 0.87]</td><td>0.68 [0.58, 0.78]</td><td>0.73 [0.65, 0.80]</td><td>0.10 [0.07, 0.13]</td><td>0.88 [0.85, 0.91]</td></tr>
+            <tr class="best"><th scope="row">Fan-off calibration<span class="src">notebook 31 · fusion</span></th><td>0.79 [0.70, 0.88]</td><td>0.77 [0.67, 0.86]</td><td>0.78 [0.70, 0.85]</td><td>0.06 [0.03, 0.09]</td><td>0.91 [0.88, 0.94]</td></tr>
           </tbody>
         </table></div>
         <div class="nb30-tables">
@@ -184,7 +186,7 @@
           <div>
             <h3>Fall F1 by test person (calibrated)</h3>
             <div class="comparison-scroll"><table class="comparison" aria-label="Notebook 31 fall F1 by person">
-              <thead><tr><th scope="col">Person</th><th scope="col">Notebook 30</th><th scope="col">Notebook 31 fusion</th></tr></thead>
+              <thead><tr><th scope="col">Person</th><th scope="col">Previous best</th><th scope="col">Fusion</th></tr></thead>
               <tbody>
                 <tr><th scope="row">Kowshik</th><td>0.60 [0.44, 0.73]</td><td>0.89 [0.77, 0.96]</td></tr>
                 <tr><th scope="row">Prady</th><td>0.83 [0.69, 0.93]</td><td>0.91 [0.81, 0.98]</td></tr>
@@ -194,11 +196,11 @@
             </table></div>
           </div>
         </div>
-        <p class="small">Fusion vs notebook 30: fall F1 +0.11 [0.06, 0.16] with calibration and +0.17 [0.10, 0.24] without calibration labels, better in 100% of resamples; false alarms with calibration −0.06 [−0.08, −0.04]. Remaining false alarms are mostly walking (21% of walk trials flagged); jump, sit and stand are 0–2%. Caveat: the method was developed on these same four people after notebook 30, so a new person is needed to confirm it. Source: <code>notebooks/31_fansense_person_norm_fusion.ipynb</code>, <code>results/FUSION/fansense_nb31/</code>.</p>
+        <p class="small">Fusion vs notebook 30: fall F1 +0.11 [0.06, 0.16] with calibration and +0.17 [0.10, 0.24] without calibration labels, better in 100% of resamples; false alarms with calibration −0.06 [−0.08, −0.04]. Remaining false alarms are mostly walking (21% of walk trials flagged); jump, sit and stand are 0–2%. Caveat: the method was developed on these same four people after notebook 30, so a new person is needed to confirm it. Files: <code>notebooks/31_fansense_person_norm_fusion.ipynb</code>, <code>results/FUSION/fansense_nb31/</code>.</p>
       </article>
       <article class="card comparison-card" id="nb30">
-        <h2>Notebook 30 · unseen person + fan-off calibration</h2>
-        <p class="small">CNN-LSTM, leave-one-person-out over all four people (Pratham included). In the calibrated rows, the test person's 25 fan-off trials are added to training; every row is tested on that person's 75 fan-on trials (300 trials, 60 falls over the four people). Checkpoints are chosen on other people only. Mean of 3 seeds, [95% bootstrap interval, 2,000 resamples]. This is a different model and protocol from the 28f/28g splits above, so the numbers are not directly comparable.</p>
+        <div class="card-heading"><h2>CNN-LSTM with fan-off calibration</h2><span class="src">Pratham · notebook 30</span></div>
+        <p class="small">CNN-LSTM, leave-one-person-out over all four people (Pratham included). In the calibrated rows, the test person's 25 fan-off trials are added to training; every row is tested on that person's 75 fan-on trials (300 trials, 60 falls over the four people). Checkpoints are chosen on other people only. Mean of 3 seeds, [95% bootstrap interval, 2,000 resamples]. This is a different model and protocol from Kowshik's evaluations above, so the numbers are not directly comparable.</p>
         <div class="comparison-scroll"><table class="comparison" aria-label="Notebook 30 results">
           <thead><tr><th scope="col">Condition</th><th scope="col">Fall recall</th><th scope="col">Fall precision</th><th scope="col">Fall F1</th><th scope="col">False alarm rate</th><th scope="col">Accuracy</th></tr></thead>
           <tbody>
@@ -238,6 +240,6 @@
     </section>
     <p role="alert" class="card" id="load-error" hidden>The bundled demo data could not be loaded. Keep the dashboard files together and reopen index.html.</p>
   </main>
-  <footer><span>FanSense · B.M.S. College of Engineering</span><span><a href="../../PRESENTER_GUIDE.md">Presenter guide</a> <span aria-hidden="true">·</span> <a href="../../REVIEW_SESSION_LOG.md">Session log</a></span></footer>
+  <footer><span>FanSense · Pratham S · Kowshik M · Pradhyumna KA · Muhammed Vaseem Pallikal · B.M.S. College of Engineering</span><span><a href="../../README.md">README</a> <span aria-hidden="true">·</span> <a href="../../PRESENTER_GUIDE.md">Presenter guide</a> <span aria-hidden="true">·</span> <a href="../../REVIEW_SESSION_LOG_2026-12-17_Kowshik.md">Review log</a></span></footer>
 </body>
 </html>

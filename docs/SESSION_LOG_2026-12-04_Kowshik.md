@@ -25,8 +25,8 @@ under repository-root `logs/` and are ignored by Git.
 
 ## Starting point
 
-Reviewed [3 December's hardware log](log_session_3rd_Dec.md), the earlier
-[2-3 December model session](SESSION_LOG_2026-12-02_03.md), project instructions
+Reviewed [3 December's hardware log](SESSION_LOG_2026-12-03_Kowshik.md), the earlier
+[2-3 December model session](SESSION_LOG_2026-12-02_03_Pratham.md), project instructions
 and current firmware. The immediate problem was intermittent hardware CSI:
 router ping replies continued while CSI output stopped.
 
@@ -155,7 +155,7 @@ At the user's request, organized the hardware work under `hardware/`:
 - `esp_idf_shell.cmd`: Windows ESP-IDF/Python 3.11 environment launcher.
 - `requirements.txt`: pyserial dependency for separate laptop environments.
 - `README.md`: setup, first build, flash, live monitor, timed capture and limitations.
-- `SESSION_LOG_2026-12-04.md`: focused hardware handoff.
+- `SESSION_LOG_2026-12-04_Kowshik.md`: focused hardware handoff.
 - `diagnostics/session_2026-12-04.json`: compact evidence from all six captures.
 
 Updated the main README, [collection notes](CSI_DATA_COLLECTION.md) and

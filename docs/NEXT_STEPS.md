@@ -1,6 +1,26 @@
-# FanSense: next steps (updated 3 Dec 2026)
+# FanSense: next steps (updated 18 Dec 2026)
 
-Results for every run are in `docs/EXPERIMENT_LOG.md`. What happened on 2–3 Dec is in `docs/SESSION_LOG_2026-12-02_03.md`.
+**Author:** Pratham S (Pratham Suresh).
+
+## Where we are (18 Dec)
+- **Best result on our data, notebook 31** (new person, leave-one-person-out, 3 seeds): fall F1 **0.78** [0.70, 0.85] and false alarm rate 0.06 with fan-off calibration; F1 **0.60** [0.50, 0.68] with no calibration labels. Previous best (notebook 30): 0.67 and 0.43.
+- **Fan effect:** with calibration, falls caught 0.93 at fan low, 0.75 at medium, 0.70 at high.
+- **Kowshik's series (28b–28j):** main model 28f catches 47 of 60 falls (50 of 240 false alarms) on three people in turn, 0 of 20 on Pratham held out (28g). Review dashboard in `review/dashboard/`.
+- **Split note for the report:** `src/data/split_dataset.py` splits by person with 15% validation and 15% test. With WiFall's 10 people that gives 6 / 2 / 2; with our 4 people it gives 2 / 1 / 1 (notebooks 26–27). Notebooks 29–31 use leave-one-person-out instead, which was planned for the final numbers.
+
+## Next
+1. **Confirm notebook 31 on a new person**, method frozen as it is: a short fan-off session plus fan-on trials.
+2. **Walking false alarms** (21% of walk trials flagged): look at those trials; test calibration repeats and averaging several test crops, chosen on validation.
+3. **Live use:** detect the movement in a continuous stream instead of centring on each trial's most active moment.
+4. **Geometry plan (28j):** record positions A and B with Kowshik, Prady and Vaseem (`docs/geometry/`).
+5. **Reproducibility:** push Kowshik's `outputs/model_improvement_28f` and `28g` (`git add -f`, since `outputs/` is in `.gitignore`).
+6. Check each trial's label against what was performed; more people and rooms.
+
+---
+
+## Earlier plan (3 Dec, WiFall phase)
+
+Results for every run are in `docs/EXPERIMENT_LOG.md`. What happened on 2–3 Dec is in `docs/SESSION_LOG_2026-12-02_03_Pratham.md`.
 
 ## Where we are (3 Dec, 11 am)
 - **CSI-BERT2 `binary_run1`** (pretrained, fine-tuned): best balance. Test fall recall 0.876, precision 0.779, F1 0.825, false alarm rate 0.273, accuracy 0.805. Best epoch 7 of 17; overfits fast (train accuracy reaches 1.00).
@@ -40,7 +60,7 @@ Results for every run are in `docs/EXPERIMENT_LOG.md`. What happened on 2–3 De
 ## 6. Own data collection (from 3 Dec, 11 am)
 - Copy WiFall's setup: one ESP32-S3 receiver + a Wi-Fi router as transmitter, ESP-CSI `csi_recv_router` firmware, ~100 packets/s, CSVs in WiFall's format so `build_wifall_dataset.py` works.
 - Same five activities (fall, jump, sit, stand, walk) × fan off / low / medium / high, several people, fixed positions. Mattress for falls; written consent from everyone recorded.
-- Firmware, the Windows flashing guide and a timed serial diagnostic tool are now in [hardware/](../hardware/README.md). See the [4 December handoff](../hardware/SESSION_LOG_2026-12-04.md). Next: verify longer capture stability/rate and WiFall subcarrier compatibility, then implement a labelled trial recorder with countdown and CSV output.
+- Firmware, the Windows flashing guide and a timed serial diagnostic tool are now in [hardware/](../hardware/README.md). See the [4 December handoff](../hardware/SESSION_LOG_2026-12-04_Kowshik.md). Next: verify longer capture stability/rate and WiFall subcarrier compatibility, then implement a labelled trial recorder with countdown and CSV output.
 
 ## Rules for every rerun
 - Change **one** thing, give it a **new `RUN_NAME`**, log it in `docs/EXPERIMENT_LOG.md`.
