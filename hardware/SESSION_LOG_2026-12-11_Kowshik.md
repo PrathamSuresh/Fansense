@@ -9,7 +9,7 @@ Native and converted files agree on MAC/channel throughout. Neither participant
 has a different transmitter in the saved packets. This does not prove absence
 of reconnection events or dropped packets between saved intervals.
 
-A Windows Wi-Fi scan on 11 December mapped both BSSIDs to SSID `Ben Dover`,
+A Windows Wi-Fi scan on 11 December mapped both BSSIDs to the same room network SSID,
 2.4 GHz/channel 9. The laptop was associated with 0C:EF:15:FC:D8:2E. Recordings
 do not store SSID, so this is a current scan mapping, not historical SSID proof.
 The user identified the access point used by Vaseem as the room router intended
