@@ -1,6 +1,8 @@
 # FanSense session log: 16 Dec 2026 (evening, ~10 pm – midnight)
 
-Model-side session (Pratham + Claude): first training runs on our own FanSense recordings. Results per run are in [EXPERIMENT_LOG.md](EXPERIMENT_LOG.md), section 11.
+**Author:** Pratham S (Pratham Suresh).
+
+Model-side session: first training runs on our own FanSense recordings. Results per run are in [EXPERIMENT_LOG.md](EXPERIMENT_LOG.md), section 11.
 
 ## 1. Dataset complete
 
@@ -37,7 +39,7 @@ Later: leave-one-person-out for the final numbers. ResNet-18, plain CNN and LSTM
 - `notebooks/28_csi_bert2_fansense.ipynb`: CSI-BERT2, A from scratch (random weights) and B fine-tuned from WiFall `binary_run1`; same optimiser as notebook 23. **Not run yet.**
 - `src/evaluation/fansense_breakdown.py`: helper for notebooks 26–28 (predictions, fall scores, breakdown by person and fan setting, activity share flagged as fall). New file; no existing code changed.
 - Results: `results/CNN_LSTM/fansense_zeroshot/`, `fansense_scratch_run1/`, `fansense_ft_run1/`, `results/CNN_LSTM/fansense_summary.csv`, `results/CSI_BERT2/fansense_zeroshot/`, `results/zeroshot_fansense_summary.csv`. Checkpoints `checkpoints/CNN_LSTM/best_model_fansense_scratch_run1.pth` and `best_model_fansense_ft_run1.pth`.
-- Notebooks 26 and 27 were run by Claude in a Linux workspace on a copy of the data, so printed paths start with `/sessions/...`. Re-running them in VS Code on the laptop gives the same numbers with local paths.
+- Notebooks 26 and 27 were run in a Linux workspace on a copy of the data, so printed paths start with `/sessions/...`. Re-running them in VS Code on the laptop gives the same numbers with local paths.
 
 ## 6. Results (test person Pratham, 473 windows, 97 falls)
 

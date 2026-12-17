@@ -6,11 +6,15 @@ const titles = {
   dev: "28f · Leave-one-participant-out",
   holdout: "28g · Pratham historical holdout",
   seen: "Seed 42 · Seen participants",
+  nb31: "31 · Unseen person + fan-off calibration",
+  nb31cross: "31 · Unseen person, no calibration labels",
 };
 const descriptions = {
   dev: "Each fold trained on two people and used the third for validation and checkpoint selection. The 28f threshold was chosen across these same development-fold scores.",
   holdout: "The 28g model was refit on all three development participants and evaluated on Pratham at the frozen 28f threshold. Pratham had been evaluated in earlier work. The model missed every fall at this operating point.",
   seen: "All three test participants also contributed training data. Five-trial capture blocks stay together. Broader participant sessions overlap across partitions. Pratham stayed out of the experiment.",
+  nb31: "Notebook 31. Each person in turn is the unseen test person (all four, Pratham included). Training uses the other three people plus the test person's 25 labelled fan-off trials; their fan-on trials are scored. CSI is scaled by each person's own fan-off recording, and a CNN-LSTM and a feature model are averaged 50/50.",
+  nb31cross: "Notebook 31 without calibration labels. Training uses only the other three people; the test person's unlabelled fan-off recording is used only to scale their CSI. Same fan-on test trials and the same 50/50 fusion as the calibrated split.",
 };
 const data = window.FanSenseDemo;
 const fmt = (value) => `${(100 * value).toFixed(1)}%`;
@@ -134,6 +138,37 @@ function start(demo) {
     card.append(node("p", labels[key]), node("strong", `${m.tp} of ${m.tp + m.fn} falls caught`),
                 node("small", `${fmt(m.balanced_accuracy)} balanced accuracy · ${m.fp} false alarm${m.fp === 1 ? "" : "s"}`));
     $("headline-grid").append(card);
+  }
+  // Notebook 31 row: two cards that open their evaluation split, and fall recall by fan speed.
+  const nb31Labels = { nb31: "Unseen person · + fan-off calibration", nb31cross: "Unseen person · no calibration labels" };
+  for (const key of ["nb31", "nb31cross"].filter((candidate) => splitKeys.includes(candidate))) {
+    const m = demo.recordedMetrics[key];
+    const card = node("a", null, `headline ${key}`);
+    card.href = "#evaluation";
+    card.dataset.splitLink = key;
+    card.append(node("p", nb31Labels[key]), node("strong", `${m.tp} of ${m.tp + m.fn} falls caught`),
+                node("small", `${fmt(m.balanced_accuracy)} balanced accuracy · ${m.fp} false alarms`));
+    $("nb31-grid").append(card);
+  }
+  if (demo.nb31) {
+    const fans = ["low", "medium", "high"];
+    const fanCard = node("a", null, "headline fan-card");
+    fanCard.href = "#evaluation";
+    fanCard.dataset.scroll = "nb31";
+    const bars = node("div", null, "fan-bars");
+    for (const fan of fans) {
+      const share = demo.nb31.fanRecall[fan];
+      const track = node("span", null, "track");
+      const fill = node("i");
+      fill.style.width = `${100 * share}%`;
+      track.append(fill);
+      const row = node("div", null, "fan-bar");
+      row.append(node("span", `Fan ${fan}`, "fan-name"), track, node("b", `${Math.round(100 * share)}%`));
+      bars.append(row);
+    }
+    fanCard.append(node("p", "Falls caught by fan speed · calibrated"), bars,
+                   node("small", `False alarms ${fans.map((fan) => `${Math.round(100 * demo.nb31.fanFalseAlarms[fan])}%`).join(" / ")}`));
+    $("nb31-grid").append(fanCard);
   }
 
   for (const key of splitKeys) {
@@ -284,6 +319,8 @@ function start(demo) {
       $("split-counts").textContent = `Per fold: 200 train / 100 development validation and scoring. ${rows.length} saved scores shown.`;
     } else if (key === "holdout") {
       $("split-counts").textContent = "300 refit train / 0 refit validation / 100 Pratham holdout (20 falls, 80 non-falls).";
+    } else if (key.startsWith("nb31")) {
+      $("split-counts").textContent = `Leave-one-person-out over all four people: ${rows.length} fan-on test trials (${rows.filter((row) => row.label).length} falls), 75 per person. Scores averaged over 3 seeds.`;
     } else {
       const c = demo.seenCounts;
       $("split-counts").textContent = `${c.train.recordings} train / ${c.validation.recordings} validation / ${c.test.recordings} test. Test: ${c.test.falls} falls, ${c.test.nonfalls} non-falls across ${c.test.blocks} capture blocks.`;
@@ -360,6 +397,7 @@ function start(demo) {
       resetThreshold();
     }
     goTo(view);
+    if (link.dataset.scroll) $(link.dataset.scroll).scrollIntoView({ block: "start" });
   });
   window.addEventListener("hashchange", showView);
   const chartObserver = new ResizeObserver(() => {

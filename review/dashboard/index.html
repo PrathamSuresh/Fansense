@@ -6,6 +6,7 @@
   <title>FanSense | Review dashboard</title>
   <link rel="stylesheet" href="styles.css">
   <script defer src="demo_data.js"></script>
+  <script defer src="nb31_data.js"></script>
   <script defer src="dashboard.js"></script>
 </head>
 <body>
@@ -39,6 +40,20 @@
         </aside>
       </div>
       <div class="headline-grid" id="headline-grid" aria-label="Recorded evaluation results"></div>
+      <section class="findings" aria-labelledby="findings-title">
+        <div class="section-heading">
+          <h2 id="findings-title">New · notebook 31 on an unseen person</h2>
+          <span class="technical">PERSON-NORMALISED FUSION</span>
+        </div>
+        <div class="headline-grid" id="nb31-grid" aria-label="Notebook 31 results"></div>
+        <ul class="finding-list">
+          <li><strong>No labels needed for a big gain.</strong> Scaling each person's CSI by their own fan-off recording lifts fall F1 on a new person from 0.43 to 0.60.</li>
+          <li><strong>A short calibration does the rest.</strong> With their labelled fan-off trials: fall F1 0.78 and 6% false alarms (notebook 30: 0.67 and 12%).</li>
+          <li><strong>The fan still matters.</strong> 93% of falls caught on low, 70–75% on medium and high.</li>
+          <li><strong>Sitting is no longer a false alarm.</strong> Walking is the one left: 21% of walk trials flagged.</li>
+        </ul>
+        <p class="small">Cards use the score averaged over 3 seeds at threshold 0.5; the points above are means of the 3 seeds' results. Developed on these four people, so a new person is needed to confirm.</p>
+      </section>
       <section class="pipeline" aria-labelledby="pipeline-title">
         <div class="section-heading">
           <h2 id="pipeline-title">From packet to decision</h2>
@@ -140,6 +155,85 @@
           <tbody id="comparison"></tbody>
         </table></div>
         <p class="small" id="research-note"></p>
+      </article>
+      <article class="card comparison-card" id="nb31">
+        <h2>Notebook 31 · person-normalised CNN-LSTM + feature model</h2>
+        <p class="small">Same test as notebook 30 (leave-one-person-out, each person's 75 fan-on trials, 300 trials and 60 falls in total, seeds 7/42/123, 2,000 bootstrap resamples). New: each person's CSI is scaled by their own fan-off recordings (no labels needed); a 25-feature model whose settings are chosen using the other three people only; and a fixed 50/50 average of the two (not tuned). "No calibration labels" uses the new person's fan-off recordings only for scaling. Value = mean of 3 seeds [95% interval].</p>
+        <div class="comparison-scroll"><table class="comparison" aria-label="Notebook 31 results">
+          <thead><tr><th scope="col">Condition</th><th scope="col">Fall recall</th><th scope="col">Fall precision</th><th scope="col">Fall F1</th><th scope="col">False alarm rate</th><th scope="col">Accuracy</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">No calibration labels · notebook 30</th><td>0.40 [0.31, 0.49]</td><td>0.48 [0.38, 0.59]</td><td>0.43 [0.34, 0.51]</td><td>0.12 [0.09, 0.15]</td><td>0.78 [0.74, 0.82]</td></tr>
+            <tr class="best"><th scope="row">No calibration labels · notebook 31 fusion</th><td>0.59 [0.49, 0.70]</td><td>0.62 [0.51, 0.71]</td><td>0.60 [0.50, 0.68]</td><td>0.11 [0.08, 0.13]</td><td>0.83 [0.80, 0.87]</td></tr>
+            <tr><th scope="row">Fan-off calibration · notebook 30</th><td>0.74 [0.64, 0.84]</td><td>0.62 [0.52, 0.72]</td><td>0.67 [0.58, 0.75]</td><td>0.12 [0.09, 0.15]</td><td>0.85 [0.82, 0.89]</td></tr>
+            <tr><th scope="row">Fan-off calibration · notebook 31 CNN-LSTM only</th><td>0.80 [0.72, 0.87]</td><td>0.68 [0.58, 0.78]</td><td>0.73 [0.65, 0.80]</td><td>0.10 [0.07, 0.13]</td><td>0.88 [0.85, 0.91]</td></tr>
+            <tr class="best"><th scope="row">Fan-off calibration · notebook 31 fusion</th><td>0.79 [0.70, 0.88]</td><td>0.77 [0.67, 0.86]</td><td>0.78 [0.70, 0.85]</td><td>0.06 [0.03, 0.09]</td><td>0.91 [0.88, 0.94]</td></tr>
+          </tbody>
+        </table></div>
+        <div class="nb30-tables">
+          <div>
+            <h3>By fan setting (fusion, calibrated)</h3>
+            <div class="comparison-scroll"><table class="comparison" aria-label="Notebook 31 by fan setting">
+              <thead><tr><th scope="col">Fan</th><th scope="col">Fall recall</th><th scope="col">False alarm rate</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Low</th><td>0.93 [0.85, 1.00]</td><td>0.05 [0.01, 0.09]</td></tr>
+                <tr><th scope="row">Medium</th><td>0.75 [0.58, 0.90]</td><td>0.05 [0.01, 0.09]</td></tr>
+                <tr><th scope="row">High</th><td>0.70 [0.53, 0.86]</td><td>0.08 [0.03, 0.14]</td></tr>
+              </tbody>
+            </table></div>
+          </div>
+          <div>
+            <h3>Fall F1 by test person (calibrated)</h3>
+            <div class="comparison-scroll"><table class="comparison" aria-label="Notebook 31 fall F1 by person">
+              <thead><tr><th scope="col">Person</th><th scope="col">Notebook 30</th><th scope="col">Notebook 31 fusion</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Kowshik</th><td>0.60 [0.44, 0.73]</td><td>0.89 [0.77, 0.96]</td></tr>
+                <tr><th scope="row">Prady</th><td>0.83 [0.69, 0.93]</td><td>0.91 [0.81, 0.98]</td></tr>
+                <tr><th scope="row">Pratham</th><td>0.74 [0.56, 0.87]</td><td>0.72 [0.54, 0.85]</td></tr>
+                <tr><th scope="row">Vaseem</th><td>0.45 [0.15, 0.68]</td><td>0.58 [0.34, 0.77]</td></tr>
+              </tbody>
+            </table></div>
+          </div>
+        </div>
+        <p class="small">Fusion vs notebook 30: fall F1 +0.11 [0.06, 0.16] with calibration and +0.17 [0.10, 0.24] without calibration labels, better in 100% of resamples; false alarms with calibration −0.06 [−0.08, −0.04]. Remaining false alarms are mostly walking (21% of walk trials flagged); jump, sit and stand are 0–2%. Caveat: the method was developed on these same four people after notebook 30, so a new person is needed to confirm it. Source: <code>notebooks/31_fansense_person_norm_fusion.ipynb</code>, <code>results/FUSION/fansense_nb31/</code>.</p>
+      </article>
+      <article class="card comparison-card" id="nb30">
+        <h2>Notebook 30 · unseen person + fan-off calibration</h2>
+        <p class="small">CNN-LSTM, leave-one-person-out over all four people (Pratham included). In the calibrated rows, the test person's 25 fan-off trials are added to training; every row is tested on that person's 75 fan-on trials (300 trials, 60 falls over the four people). Checkpoints are chosen on other people only. Mean of 3 seeds, [95% bootstrap interval, 2,000 resamples]. This is a different model and protocol from the 28f/28g splits above, so the numbers are not directly comparable.</p>
+        <div class="comparison-scroll"><table class="comparison" aria-label="Notebook 30 results">
+          <thead><tr><th scope="col">Condition</th><th scope="col">Fall recall</th><th scope="col">Fall precision</th><th scope="col">Fall F1</th><th scope="col">False alarm rate</th><th scope="col">Accuracy</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Other people only, from scratch</th><td>0.40 [0.31, 0.49]</td><td>0.48 [0.38, 0.59]</td><td>0.43 [0.34, 0.51]</td><td>0.12 [0.09, 0.15]</td><td>0.78 [0.74, 0.82]</td></tr>
+            <tr><th scope="row">Other people only, from WiFall</th><td>0.47 [0.35, 0.59]</td><td>0.38 [0.28, 0.48]</td><td>0.42 [0.32, 0.51]</td><td>0.19 [0.15, 0.24]</td><td>0.74 [0.70, 0.78]</td></tr>
+            <tr class="best"><th scope="row">+ fan-off calibration, from scratch</th><td>0.74 [0.64, 0.84]</td><td>0.62 [0.52, 0.72]</td><td>0.67 [0.58, 0.75]</td><td>0.12 [0.09, 0.15]</td><td>0.85 [0.82, 0.89]</td></tr>
+            <tr><th scope="row">+ fan-off calibration, from WiFall</th><td>0.68 [0.57, 0.79]</td><td>0.59 [0.47, 0.69]</td><td>0.63 [0.53, 0.71]</td><td>0.12 [0.08, 0.16]</td><td>0.84 [0.80, 0.88]</td></tr>
+          </tbody>
+        </table></div>
+        <div class="nb30-tables">
+          <div>
+            <h3>By fan setting (from scratch)</h3>
+            <div class="comparison-scroll"><table class="comparison" aria-label="Notebook 30 fall recall by fan setting">
+              <thead><tr><th scope="col">Fan</th><th scope="col">Recall, no calibration</th><th scope="col">Recall, calibrated</th><th scope="col">False alarms, calibrated</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Low</th><td>0.37 [0.22, 0.51]</td><td>0.95 [0.90, 1.00]</td><td>0.10 [0.06, 0.16]</td></tr>
+                <tr><th scope="row">Medium</th><td>0.43 [0.28, 0.60]</td><td>0.62 [0.44, 0.78]</td><td>0.09 [0.05, 0.14]</td></tr>
+                <tr><th scope="row">High</th><td>0.40 [0.26, 0.55]</td><td>0.67 [0.47, 0.84]</td><td>0.16 [0.09, 0.23]</td></tr>
+              </tbody>
+            </table></div>
+          </div>
+          <div>
+            <h3>Fall F1 by test person (from scratch)</h3>
+            <div class="comparison-scroll"><table class="comparison" aria-label="Notebook 30 fall F1 by test person">
+              <thead><tr><th scope="col">Person</th><th scope="col">No calibration</th><th scope="col">Calibrated</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Kowshik</th><td>0.36 [0.22, 0.48]</td><td>0.60 [0.44, 0.73]</td></tr>
+                <tr><th scope="row">Prady</th><td>0.47 [0.23, 0.66]</td><td>0.83 [0.69, 0.93]</td></tr>
+                <tr><th scope="row">Pratham</th><td>0.59 [0.41, 0.73]</td><td>0.74 [0.56, 0.87]</td></tr>
+                <tr><th scope="row">Vaseem</th><td>0.00 [0.00, 0.00]</td><td>0.45 [0.15, 0.68]</td></tr>
+              </tbody>
+            </table></div>
+          </div>
+        </div>
+        <p class="small">Calibration raised fall F1 by +0.25 [0.18, 0.32] and was better in 100% of resamples. Starting from WiFall weights gave no gain. Source: <code>notebooks/30_cnn_lstm_fansense_seeds_bootstrap.ipynb</code>, <code>results/CNN_LSTM/fansense_personal_seeds/</code>.</p>
       </article>
     </section>
     <p role="alert" class="card" id="load-error" hidden>The bundled demo data could not be loaded. Keep the dashboard files together and reopen index.html.</p>

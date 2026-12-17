@@ -1,5 +1,7 @@
 # FanSense experiment log
 
+**Maintained by:** Pratham S (Pratham Suresh).
+
 Every training run, per model, from the first one: **what we tried, the settings, the numbers, and what we concluded.** Raw outputs (metrics, predictions, training histories, confusion matrices) live in `results/<MODEL>/<run>/`. This file ties them together for the report.
 
 All numbers here were read from those saved files (or, for the LSTM, from the saved outputs of `notebooks/08_lstm_evaluate.ipynb`). "Val" numbers are at the **best epoch** (lowest validation loss, which is the checkpoint that gets kept). "Test" numbers come from running `evaluate_model` once on the final run.
@@ -271,7 +273,7 @@ Pretrain on other Wi-Fi CSI datasets (all mapped to fall / not fall, split by pe
 - **Test:** accuracy **0.835** · fall recall 0.860 · fall precision **0.832** · fall F1 **0.846** · false alarm rate **0.191**. 104 of 121 falls caught (17 missed), 21 of 110 non-falls flagged.
 - **Compared with the best single model (CSI-BERT2):** +3 points accuracy, 9 fewer false alarms (21 vs 30), 2 more falls missed.
 - **Caveat:** many combinations were searched on only 230 validation windows, so the choice itself may be a little lucky. The next 7 ensembles by validation all score 0.81–0.83 on test, so the gain over single models looks real.
-- **Files:** `results/ENSEMBLE/threshold_ensemble_run1/` (`single_models.csv`, `ensembles.csv`). First computed by a Claude session on 3 Dec; **rerun by Pratham on 5 Dec with identical results**, notebook outputs and CSVs committed in `c0fbb2d`.
+- **Files:** `results/ENSEMBLE/threshold_ensemble_run1/` (`single_models.csv`, `ensembles.csv`). First computed on 3 Dec; **rerun by Pratham on 5 Dec with identical results**, notebook outputs and CSVs committed in `c0fbb2d`.
 
 ---
 

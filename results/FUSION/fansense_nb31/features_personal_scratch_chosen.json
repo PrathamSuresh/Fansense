@@ -1,0 +1,26 @@
+{
+  "Kowshik": {
+    "norm": "none",
+    "model": "logreg",
+    "calibration_weight": 5,
+    "inner_f1": 0.66
+  },
+  "Prady": {
+    "norm": "pp_fanoff",
+    "model": "hgb",
+    "calibration_weight": 5,
+    "inner_f1": 0.701
+  },
+  "Pratham": {
+    "norm": "none",
+    "model": "logreg",
+    "calibration_weight": 5,
+    "inner_f1": 0.705
+  },
+  "Vaseem": {
+    "norm": "pp_fanoff",
+    "model": "logreg",
+    "calibration_weight": 5,
+    "inner_f1": 0.738
+  }
+}
