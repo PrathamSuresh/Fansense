@@ -14,3 +14,6 @@
 # Preserve acquisition files and conversion provenance byte-for-byte.
 data/raw/FanSense/** -text
 data/processed/FanSense_packets/** -text
+
+# The review protocol, checkpoint and demo provenance reference artifact byte hashes.
+results/fansense_review_seen/** -text

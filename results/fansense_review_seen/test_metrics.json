@@ -1,0 +1,81 @@
+{
+  "evaluation": "seen participants, held-out capture blocks",
+  "counts": {
+    "train": {
+      "recordings": 150,
+      "falls": 30,
+      "nonfalls": 120,
+      "blocks": 30,
+      "participants": {
+        "Kowshik": 50,
+        "Prady": 50,
+        "Vaseem": 50
+      },
+      "participant_sessions": [
+        "Kowshik/implementation01",
+        "Prady/implementation01",
+        "Prady/implementation01_redo1",
+        "Vaseem/collection01",
+        "Vaseem/implementation01"
+      ]
+    },
+    "validation": {
+      "recordings": 75,
+      "falls": 15,
+      "nonfalls": 60,
+      "blocks": 15,
+      "participants": {
+        "Kowshik": 25,
+        "Prady": 25,
+        "Vaseem": 25
+      },
+      "participant_sessions": [
+        "Kowshik/implementation01",
+        "Prady/implementation01",
+        "Vaseem/collection01",
+        "Vaseem/implementation01"
+      ]
+    },
+    "test": {
+      "recordings": 75,
+      "falls": 15,
+      "nonfalls": 60,
+      "blocks": 15,
+      "participants": {
+        "Kowshik": 25,
+        "Prady": 25,
+        "Vaseem": 25
+      },
+      "participant_sessions": [
+        "Kowshik/implementation01",
+        "Prady/implementation01",
+        "Vaseem/collection01",
+        "Vaseem/implementation01"
+      ]
+    }
+  },
+  "selection_sha256": "8378a5a99b844449d65bf7e489c161a1c250ebebc14aec43d4ada06f90501e49",
+  "threshold": 0.16926459223031998,
+  "test": {
+    "tp": 12,
+    "fp": 7,
+    "fn": 3,
+    "tn": 53,
+    "fall_recall": 0.8,
+    "false_alarm_rate": 0.11666666666666667,
+    "balanced_accuracy": 0.8416666666666667,
+    "accuracy": 0.8666666666666667,
+    "average_precision": 0.8175212472284628
+  },
+  "all_nonfall": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 15,
+    "tn": 60,
+    "fall_recall": 0.0,
+    "false_alarm_rate": 0.0,
+    "balanced_accuracy": 0.5,
+    "accuracy": 0.8,
+    "average_precision": 0.2
+  }
+}

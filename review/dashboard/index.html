@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FanSense | Review dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="demo_data.js"></script>
+  <script defer src="dashboard.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="top-inner">
+      <a class="brand" href="#overview" aria-label="FanSense overview"><span class="brand-mark" aria-hidden="true">∿</span>FanSense</a>
+      <nav aria-label="Dashboard views">
+        <a href="#overview" aria-current="page">Overview</a>
+        <a href="#recordings">Recordings</a>
+        <a href="#evaluation">Evaluation</a>
+      </nav>
+      <span class="offline"><i></i> Offline demo</span>
+    </div>
+  </header>
+  <main>
+    <section id="overview" aria-labelledby="overview-title">
+      <div class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">WI-FI SENSING &nbsp; / &nbsp; FINAL REVIEW</p>
+          <h1 id="overview-title">Fall detection<br>from Wi-Fi CSI.</h1>
+          <p class="intro">An ESP32-S3 measures how movement changes the Wi-Fi channel. The prototype classifies a recorded trial as <strong>fall</strong> or <strong>non-fall</strong>.</p>
+          <div class="hero-actions">
+            <a class="button primary" id="open-example" href="#recordings">Open a detected fall <span aria-hidden="true">↗</span></a>
+            <a class="button secondary" href="#evaluation">Compare evaluations</a>
+          </div>
+        </div>
+        <aside class="signal-preview" aria-label="Recorded CSI preview">
+          <div class="preview-top"><span><i></i> RECORDED CSI</span><span>52 SUBCARRIERS</span></div>
+          <canvas id="preview-chart" aria-label="Recorded mean CSI amplitude with the 100-packet crop highlighted" role="img"></canvas>
+          <div class="preview-bottom"><span id="preview-recording"></span><span>→ 100-packet crop</span></div>
+        </aside>
+      </div>
+      <div class="headline-grid" id="headline-grid" aria-label="Recorded evaluation results"></div>
+      <section class="pipeline" aria-labelledby="pipeline-title">
+        <div class="section-heading">
+          <h2 id="pipeline-title">From packet to decision</h2>
+          <span class="technical">28f PREPROCESSING</span>
+        </div>
+        <ol class="steps">
+          <li><span class="step-icon" aria-hidden="true">↗</span><strong>Capture CSI</strong><p>2.4 GHz router → ESP32-S3 → USB. Decode 52 L-LTF subcarrier amplitudes at about 100 packets/s.</p></li>
+          <li><span class="step-icon" aria-hidden="true">∿</span><strong>Find motion</strong><p>Standardize each channel over the trial. Average absolute packet-to-packet change over 52 channels and smooth over 15 steps.</p></li>
+          <li><span class="step-icon" aria-hidden="true">[ ]</span><strong>Crop 100 packets</strong><p>Center a roughly one-second crop on the strongest CSI change. Shift it inside the recording at the edges.</p></li>
+          <li><span class="step-icon" aria-hidden="true">−</span><strong>Mean-center</strong><p>Subtract each subcarrier’s own time mean within that crop.</p></li>
+          <li><span class="step-icon" aria-hidden="true">÷</span><strong>Clip and scale</strong><p>Apply channel-wise clipping and median/IQR scaling fitted on training crops.</p></li>
+          <li><span class="step-icon" aria-hidden="true">→</span><strong>Residual CNN</strong><p>Temporal convolutions at dilations 1, 2 and 4. Pool, apply sigmoid, and compare the fall score with the operating threshold.</p></li>
+        </ol>
+      </section>
+      <div class="inventory" id="inventory"></div>
+    </section>
+
+    <section id="recordings" aria-labelledby="recordings-title" hidden>
+      <div class="view-heading">
+        <div><p class="eyebrow">RECORDED PLAYBACK</p><h1 id="recordings-title">Explore a recording.</h1></div>
+        <p>Recorded CSI, the 100-packet model input, and its saved binary score.</p>
+      </div>
+      <div class="example-bar" id="examples" aria-label="Verified example recordings"></div>
+      <div class="explorer-grid">
+        <article class="card trace-card">
+          <div class="filters">
+            <label>Activity<select id="activity"></select></label>
+            <label>Fan setting<select id="fan"></select></label>
+            <label class="recording-select">Recording<select id="recording"></select></label>
+          </div>
+          <figure>
+            <div class="chart-header"><h2>CSI amplitude</h2><span>Mean across 52 subcarriers</span></div>
+            <canvas class="detail-chart" id="amplitude-chart" aria-label="Mean CSI amplitude by recorded packet" role="img"></canvas>
+            <div class="chart-header"><h2>Motion score</h2><span>Standardized change, 15-step smoothing</span></div>
+            <canvas class="detail-chart motion-chart" id="motion-chart" aria-label="Smoothed CSI motion by recorded packet with the chosen peak" role="img"></canvas>
+            <figcaption class="chart-legend"><span><i class="crop-key"></i>Selected crop</span><span><i class="peak-key"></i>Motion peak</span><span id="crop-text"></span></figcaption>
+          </figure>
+          <div class="playback">
+            <button id="play" class="button primary" type="button">▶ Play recording</button>
+            <label for="packet" class="sr-only">Playback packet</label>
+            <input id="packet" type="range" min="0" value="0">
+            <output id="packet-value" for="packet"></output>
+          </div>
+          <p id="recording-id" class="recording-id"></p>
+        </article>
+        <aside class="card decision-card" aria-labelledby="decision-title">
+          <div class="chart-header"><h2 id="decision-title">Saved decision</h2></div>
+          <div class="decision-result" id="decision-result" aria-live="polite"><span id="outcome"></span><strong id="score"></strong><span>Fall score <span aria-hidden="true">·</span> 0 to 1</span></div>
+          <dl class="decision-values">
+            <div><dt>Recorded activity</dt><dd id="original-label"></dd></div>
+            <div><dt>Binary ground truth</dt><dd id="truth"></dd></div>
+            <div><dt>Model decision</dt><dd id="decision"></dd></div>
+            <div><dt>Recorded threshold</dt><dd id="recorded-threshold"></dd></div>
+          </dl>
+          <label>Score source<select id="score-source"></select></label>
+          <p class="small" id="recording-context"></p>
+          <p class="small">The highlighted peak locates a CSI transient. Physical fall timing could not be verified in the original recordings.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section id="evaluation" aria-labelledby="evaluation-title" hidden>
+      <div class="view-heading">
+        <div><p class="eyebrow">RECORDING-LEVEL RESULTS</p><h1 id="evaluation-title">Compare evaluations.</h1></div>
+        <p>One binary decision per recording. Each split answers a different generalization question.</p>
+      </div>
+      <div class="evaluation-grid">
+        <article class="card evaluation-card">
+          <div class="evaluation-filters">
+            <label>Evaluation split<select id="split"></select></label>
+            <label id="fold-control">Held-out participant<select id="fold"><option value="">All three folds</option></select></label>
+          </div>
+          <p id="split-description" class="split-description"></p>
+          <p id="split-counts" class="split-counts"></p>
+          <div class="metric-grid" id="metric-grid" aria-live="polite"></div>
+          <div class="threshold-control" id="threshold-control">
+            <div><label for="threshold">Decision threshold</label><output id="threshold-value" for="threshold"></output></div>
+            <input id="threshold" type="range" min="0" max="1" step="any">
+            <div><span id="operating-state" class="small" aria-live="polite"></span><button id="reset-threshold" type="button" class="text-button">Reset threshold</button></div>
+          </div>
+        </article>
+        <article class="card matrix-card">
+          <h2>Confusion matrix</h2>
+          <p class="small">Rows are ground truth. Columns are model decisions.</p>
+          <table class="matrix" aria-label="Confusion matrix at the selected threshold">
+            <thead><tr><th scope="col">Actual</th><th scope="col">Fall</th><th scope="col">Non-fall</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Fall</th><td class="match"><strong id="tp"></strong><span>TP · caught</span></td><td class="error"><strong id="fn"></strong><span>FN · missed</span></td></tr>
+              <tr><th scope="row">Non-fall</th><td class="error"><strong id="fp"></strong><span>FP · false alarm</span></td><td class="match"><strong id="tn"></strong><span>TN · correct</span></td></tr>
+            </tbody>
+          </table>
+          <div class="baseline"><strong>All-non-fall baseline</strong><p id="baseline"></p><p class="small" id="baseline-ap"></p></div>
+        </article>
+      </div>
+      <article class="card comparison-card">
+        <h2>Results at the recorded operating points</h2>
+        <div class="comparison-scroll"><table class="comparison" aria-label="Recorded evaluation comparison">
+          <thead><tr><th scope="col">Split</th><th scope="col">Accuracy</th><th scope="col">Balanced accuracy</th><th scope="col">Average precision</th><th scope="col">Falls caught</th><th scope="col">False alarms</th></tr></thead>
+          <tbody id="comparison"></tbody>
+        </table></div>
+        <p class="small" id="research-note"></p>
+      </article>
+    </section>
+    <p role="alert" class="card" id="load-error" hidden>The bundled demo data could not be loaded. Keep the dashboard files together and reopen index.html.</p>
+  </main>
+  <footer><span>FanSense · B.M.S. College of Engineering</span><span><a href="../../PRESENTER_GUIDE.md">Presenter guide</a> <span aria-hidden="true">·</span> <a href="../../REVIEW_SESSION_LOG.md">Session log</a></span></footer>
+</body>
+</html>

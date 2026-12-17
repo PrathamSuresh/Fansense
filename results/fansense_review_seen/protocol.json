@@ -1,0 +1,112 @@
+{
+  "split_seed": 42,
+  "training_seed": 42,
+  "excluded_participant": "Pratham",
+  "group_fields": [
+    "participant_id",
+    "session_id",
+    "activity",
+    "fan_setting"
+  ],
+  "group_evidence": [
+    "hardware/SESSION_LOG_2026-12-10.md",
+    "hardware/SESSION_LOG_2026-12-11.md",
+    "hardware/SESSION_LOG_2026-12-15.md"
+  ],
+  "split_rule": "Sort capture-block keys, shuffle once per participant/activity with Python random.Random(42), assign 2/1/1 blocks to train/validation/test.",
+  "shared_sessions_allowed": true,
+  "counts": {
+    "train": {
+      "recordings": 150,
+      "falls": 30,
+      "nonfalls": 120,
+      "blocks": 30,
+      "participants": {
+        "Kowshik": 50,
+        "Prady": 50,
+        "Vaseem": 50
+      },
+      "participant_sessions": [
+        "Kowshik/implementation01",
+        "Prady/implementation01",
+        "Prady/implementation01_redo1",
+        "Vaseem/collection01",
+        "Vaseem/implementation01"
+      ]
+    },
+    "validation": {
+      "recordings": 75,
+      "falls": 15,
+      "nonfalls": 60,
+      "blocks": 15,
+      "participants": {
+        "Kowshik": 25,
+        "Prady": 25,
+        "Vaseem": 25
+      },
+      "participant_sessions": [
+        "Kowshik/implementation01",
+        "Prady/implementation01",
+        "Vaseem/collection01",
+        "Vaseem/implementation01"
+      ]
+    },
+    "test": {
+      "recordings": 75,
+      "falls": 15,
+      "nonfalls": 60,
+      "blocks": 15,
+      "participants": {
+        "Kowshik": 25,
+        "Prady": 25,
+        "Vaseem": 25
+      },
+      "participant_sessions": [
+        "Kowshik/implementation01",
+        "Prady/implementation01",
+        "Vaseem/collection01",
+        "Vaseem/implementation01"
+      ]
+    }
+  },
+  "dataset_manifest_sha256": "d13baf06762e1773770ef4595a1498b53768ea0fecf0ed50a824434d6227e8f2",
+  "split_manifest_sha256": "5ddf3c5cd56574e5e56e61e3d13ade924ccdf1cc288d083da2e41e18c4746143",
+  "training": {
+    "epochs_max": 25,
+    "patience": 6,
+    "batch_size": 32,
+    "initialization": "random",
+    "optimizer": "AdamW",
+    "learning_rate": 0.0008,
+    "weight_decay": 0.001,
+    "warmup_epochs": 3,
+    "schedule": "28f cosine after warmup",
+    "dropout": 0.15,
+    "loss": "unweighted hard-label BCE with logits",
+    "gradient_clip": 1,
+    "train_offsets": [
+      -8,
+      -7,
+      -6,
+      -5,
+      -4,
+      -3,
+      -2,
+      -1,
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "evaluation_offset": 0,
+    "window_packets": 100,
+    "scaler_fit": "train only, all 17 mean-centered offsets per source",
+    "checkpoint_selection": "lowest validation BCE (improvement > 1e-5)",
+    "threshold_selection": "validation only, maximize participant-mean balanced accuracy with >= 50% recall for each participant; ties closest to 0.5 then lower threshold"
+  }
+}

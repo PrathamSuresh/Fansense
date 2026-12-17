@@ -1,0 +1,28 @@
+{
+  "best_epoch": 7,
+  "epochs_run": 13,
+  "validation_bce": 0.2645948920647303,
+  "threshold": 0.16926459223031998,
+  "split_manifest_sha256": "5ddf3c5cd56574e5e56e61e3d13ade924ccdf1cc288d083da2e41e18c4746143",
+  "checkpoint_sha256": "a25dcf42eeeb4570fdcaea16f0921960541f5cd8a2f07b37f277b7b1df58d903",
+  "device": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "amp": true,
+  "torch_version": "2.14.1+cu130",
+  "duplicate_audit": {
+    "unique_decoded_recordings": 300,
+    "unique_exact_100_packet_windows": 60387,
+    "cross_source_window_matches": 0,
+    "cross_partition_matches": 0
+  },
+  "validation": {
+    "tp": 14,
+    "fp": 9,
+    "fn": 1,
+    "tn": 51,
+    "fall_recall": 0.9333333333333333,
+    "false_alarm_rate": 0.15,
+    "balanced_accuracy": 0.8916666666666667,
+    "accuracy": 0.8666666666666667,
+    "average_precision": 0.8132117272506288
+  }
+}
