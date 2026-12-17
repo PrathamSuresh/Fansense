@@ -1,0 +1,13 @@
+setup_id,participant_id,fan_setting,date,operator,room,origin_reference,router_id,esp_id,channel,router_height_cm,esp_height_cm,link_length_cm,link_bearing_deg,router_antenna_yaw_pitch_deg,esp_antenna_yaw_pitch_deg,fan_xyz_cm,fan_direction,A_x_cm,A_y_cm,B_x_cm,B_y_cm,facing_deg,travel_deg,surface_and_path,occupancy,camera_placement,notes
+Kowshik_low,Kowshik,low,,,,,,,,,,,,,,,,,,,,,,,,,
+Kowshik_off,Kowshik,off,,,,,,,,,,,,,,,,,,,,,,,,,
+Kowshik_medium,Kowshik,medium,,,,,,,,,,,,,,,,,,,,,,,,,
+Kowshik_high,Kowshik,high,,,,,,,,,,,,,,,,,,,,,,,,,
+Prady_off,Prady,off,,,,,,,,,,,,,,,,,,,,,,,,,
+Prady_medium,Prady,medium,,,,,,,,,,,,,,,,,,,,,,,,,
+Prady_high,Prady,high,,,,,,,,,,,,,,,,,,,,,,,,,
+Prady_low,Prady,low,,,,,,,,,,,,,,,,,,,,,,,,,
+Vaseem_medium,Vaseem,medium,,,,,,,,,,,,,,,,,,,,,,,,,
+Vaseem_high,Vaseem,high,,,,,,,,,,,,,,,,,,,,,,,,,
+Vaseem_low,Vaseem,low,,,,,,,,,,,,,,,,,,,,,,,,,
+Vaseem_off,Vaseem,off,,,,,,,,,,,,,,,,,,,,,,,,,

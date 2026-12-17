@@ -1,0 +1,21 @@
+{
+  "participants": [
+    "Kowshik",
+    "Prady",
+    "Vaseem"
+  ],
+  "activities": [
+    "fall",
+    "jump",
+    "sit",
+    "stand",
+    "walk"
+  ],
+  "trials_per_activity_per_person_per_fan": 10,
+  "seconds_per_trial": 3,
+  "positions": [
+    "A",
+    "B"
+  ],
+  "seed": 28010
+}
